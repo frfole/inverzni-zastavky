@@ -1,3 +1,62 @@
-fn main() {
-    println!("Hello, world!");
+pub mod database;
+
+use crate::database::{connect_database, run_migrations};
+use clap::Parser;
+use std::path::PathBuf;
+use tracing::{Level, debug, error, info_span};
+use tracing_subscriber::FmtSubscriber;
+use tracing_subscriber::fmt::format::FmtSpan;
+
+#[derive(Parser)]
+#[command(version, about)]
+struct Args {
+    /// Environment file
+    #[arg(default_value = ".server.env")]
+    env_file: PathBuf,
+}
+
+#[tokio::main]
+async fn main() {
+    let args = Args::parse();
+
+    // Configure logging
+    let tracing_subscriber = FmtSubscriber::builder()
+        .with_span_events(FmtSpan::ENTER)
+        .with_max_level(Level::INFO)
+        .finish();
+    if let Err(err) = tracing::subscriber::set_global_default(tracing_subscriber) {
+        eprintln!("Failed to setup logger: {err}");
+        return;
+    }
+
+    debug!(
+        file = args.env_file.to_str(),
+        "Loading environment variables from file"
+    );
+    if let Err(err) = dotenvy::from_filename(&args.env_file) {
+        error!(
+            file = args.env_file.to_str(),
+            "Failed to load environment variables from file: {err}"
+        );
+        return;
+    }
+    let database_url = match std::env::var("DATABASE_URL") {
+        Ok(value) => value,
+        Err(err) => {
+            error!("Environment variable DATABASE_URL is not set or is invalid: {err}");
+            return;
+        }
+    };
+
+    let span = info_span!("Connecting to database").entered();
+    let Some(connection_pool) = connect_database(database_url) else {
+        return;
+    };
+    span.exit();
+
+    let span = info_span!("Running migrations").entered();
+    if !run_migrations(connection_pool).await {
+        return;
+    }
+    span.exit();
 }

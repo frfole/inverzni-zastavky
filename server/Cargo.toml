@@ -6,8 +6,22 @@ edition = "2024"
 [dependencies]
 # Database
 diesel = { version = "2.4.0" }
-diesel-async = { version = "0.10.0", features = ["postgres"] }
+diesel-async = { version = "0.10.0", features = ["postgres", "deadpool", "migrations"] }
+diesel_migrations = { version = "2.4.0" }
+
 # Environment variables
 dotenvy = { version = "0.15.7" }
+
+# Command line args
+clap = { version = "4.6.10", features = ["derive"] }
+
 # Hashing algorithms
 xxhash-rust = { version = "0.8.21", features = ["xxh3"] }
+
+# Async support
+deadpool = { version = "0.13.1" }
+tokio = { version = "1.54.1", features = ["rt", "rt-multi-thread", "macros"] }
+
+# Logging
+tracing = { version = "0.1.44" }
+tracing-subscriber = { version = "0.3.23" }
