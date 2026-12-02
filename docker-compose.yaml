@@ -1,0 +1,10 @@
+services:
+  database:
+    image: postgres:19
+    environment:
+      POSTGRES_PASSWORD: ${PG_ADMIN_PASS}
+    ports:
+      - "127.0.0.1:15432:5432"
+    volumes:
+      - ./run/db-data:/var/lib/postgresql
+      - ./docker/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro

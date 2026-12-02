@@ -1,0 +1,12 @@
+# IDE files
+.idea
+*.iml
+
+# Rust files
+server/target
+
+# Run files
+run/db-data
+
+# Environment variables
+*.env
