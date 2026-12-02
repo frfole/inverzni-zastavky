@@ -22,7 +22,7 @@ pub fn connect_database(database_url: String) -> Option<DatabasePool> {
 }
 
 /// Runs pending migrations
-pub async fn run_migrations(connection_pool: DatabasePool) -> bool {
+pub async fn run_migrations(connection_pool: &DatabasePool) -> bool {
     let conn = match connection_pool.get().await {
         Ok(conn) => conn,
         Err(err) => {

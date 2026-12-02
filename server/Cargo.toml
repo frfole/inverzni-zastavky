@@ -19,9 +19,13 @@ clap = { version = "4.6.10", features = ["derive"] }
 xxhash-rust = { version = "0.8.21", features = ["xxh3"] }
 
 # Async support
+futures = { version = "0.3.34" }
 deadpool = { version = "0.13.1" }
-tokio = { version = "1.54.1", features = ["rt", "rt-multi-thread", "macros"] }
+tokio = { version = "1.54.1", features = ["rt", "rt-multi-thread", "macros", "fs"] }
 
 # Logging
 tracing = { version = "0.1.44" }
 tracing-subscriber = { version = "0.3.23" }
+
+# Downloading
+reqwest = { version = "0.13.5", features = ["stream"] }

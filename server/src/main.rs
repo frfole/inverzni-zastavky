@@ -1,5 +1,8 @@
+mod app;
 pub mod database;
+pub mod importer;
 
+use crate::app::AppState;
 use crate::database::{connect_database, run_migrations};
 use clap::Parser;
 use std::path::PathBuf;
@@ -13,6 +16,9 @@ struct Args {
     /// Environment file
     #[arg(default_value = ".server.env")]
     env_file: PathBuf,
+    /// Downloads data from CISJR
+    #[arg(long, action)]
+    import_cisjr_download: bool,
 }
 
 #[tokio::main]
@@ -55,8 +61,25 @@ async fn main() {
     span.exit();
 
     let span = info_span!("Running migrations").entered();
-    if !run_migrations(connection_pool).await {
+    if !run_migrations(&connection_pool).await {
         return;
     }
     span.exit();
+
+    let span = info_span!("Initializing app state").entered();
+    let Some(state) = AppState::new(connection_pool) else {
+        return;
+    };
+    span.exit();
+
+    if args.import_cisjr_download {
+        if let Err(err) = state
+            .importers()
+            .cisjr()
+            .download_data(state.web_client())
+            .await
+        {
+            error!("Failed to download CISJR data: {err}");
+        }
+    }
 }

@@ -9,7 +9,7 @@ server/migrations/.diesel_lock
 server/migrations/.keep
 
 # Run files
-run/db-data
+run
 
 # Environment variables
 *.env
