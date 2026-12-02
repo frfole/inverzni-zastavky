@@ -4,3 +4,10 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+# Database
+diesel = { version = "2.4.0" }
+diesel-async = { version = "0.10.0", features = ["postgres"] }
+# Environment variables
+dotenvy = { version = "0.15.7" }
+# Hashing algorithms
+xxhash-rust = { version = "0.8.21", features = ["xxh3"] }

@@ -4,6 +4,9 @@
 
 # Rust files
 server/target
+# Diesel files
+server/migrations/.diesel_lock
+server/migrations/.keep
 
 # Run files
 run/db-data
