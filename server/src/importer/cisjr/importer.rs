@@ -1,8 +1,9 @@
 use crate::database::DatabaseConnection;
 use crate::importer::cisjr::CisjrImporter;
 use crate::importer::cisjr::database::{
-    BusLine, BusSequence, LineStop, NewBusSequence, NewBusSequenceStop, NewLineStop,
+    BusLine, BusLineStop, BusSequence, NewBusLineStop, NewBusSequence, NewBusSequenceStop,
 };
+use crate::importer::cisjr::error::{ImportError, ImportErrorStep};
 use crate::importer::cisjr::netex::impls::ReferenceResolver;
 use crate::importer::cisjr::netex::types::PublicationDelivery;
 use async_zip::base::read1::seek::ZipArchiveReader;
@@ -12,32 +13,73 @@ use futures::AsyncReadExt;
 use std::collections::HashMap;
 use tokio::io::BufReader;
 use tokio_util::compat::TokioAsyncReadCompatExt;
+use tracing::{debug_span, info_span};
 use xxhash_rust::xxh3::xxh3_64;
 
 impl CisjrImporter {
-    pub async fn import(&self, mut conn: DatabaseConnection) {
-        let file = tokio::fs::File::open(self.work_dir.join("bus-jdf.zip"))
+    /// Imports data from the zip downloaded by [`Self::download_data`]
+    pub async fn import(&self, mut conn: DatabaseConnection) -> Result<(), ImportError> {
+        let source_path = self.work_dir.join("bus-jdf.zip");
+        let span = info_span!("Importing bus lines", file = source_path.to_str()).entered();
+        // Open source archive
+        let archive_file = tokio::fs::File::open(&source_path).await.map_err(|err| {
+            ImportError::FailedToOpenZipArchive {
+                err,
+                path: source_path.clone(),
+            }
+        })?;
+        // Read source archive
+        let mut archive = ZipArchiveReader::open(BufReader::new(archive_file).compat())
             .await
-            .expect("Failed to open file");
-        let mut archive = ZipArchiveReader::open(BufReader::new(file).compat())
-            .await
-            .expect("Failed to open archive");
-        for i in 0..archive
-            .ceocdr()
-            .num_entries()
-            .expect("Failed to get number of entries")
-        {
-            let mut inner_file = archive.file(i as usize).await.expect("Failed to get file");
-            let mut temp = String::new();
-            inner_file
-                .read_to_string(&mut temp)
-                .await
-                .expect("Failed to read compressed file");
-            let publication_delivery: PublicationDelivery =
-                quick_xml::de::from_str(&temp).expect("Failed to create xml reader");
-            for (line_id, line) in publication_delivery.get_lines() {
-                // Insert line number
-                println!("Inserting {}", line.public_code);
+            .map_err(|err| ImportError::FailedToReadZipArchive {
+                err,
+                path: source_path.clone(),
+            })?;
+
+        // Get number of entries in the archive
+        let archive_num_entries =
+            archive
+                .ceocdr()
+                .num_entries()
+                .map_err(|err| ImportError::FailedToReadZipArchive {
+                    err,
+                    path: source_path.clone(),
+                })?;
+        // Iterate over all files in the archive
+        for archive_entry_idx in 0..archive_num_entries {
+            let span = debug_span!(
+                "Importing bus lines from netex file",
+                idx = archive_entry_idx,
+                total = archive_num_entries
+            )
+            .entered();
+            // Deserialize next archive file
+            let publication_delivery: PublicationDelivery = {
+                // Get next archive file
+                let mut archive_file =
+                    archive
+                        .file(archive_entry_idx as usize)
+                        .await
+                        .map_err(|err| ImportError::FailedToReadZipArchive {
+                            err,
+                            path: source_path.clone(),
+                        })?;
+
+                // Read file content to string, because quick xml is not compatible with our archive_file
+                let mut temp = String::new();
+                archive_file
+                    .read_to_string(&mut temp)
+                    .await
+                    .map_err(|err| ImportError::FailedToReadZipArchiveStd { err })?;
+
+                // Deserialize the content
+                quick_xml::de::from_str(&temp)
+                    .map_err(|err| ImportError::FailedToParseNetex { err })?
+            };
+
+            // Iterate over the lines in the publication delivery
+            for (_line_id, line) in publication_delivery.get_lines() {
+                // Create the line
                 diesel::insert_into(crate::schema::cisjr_bus_lines::table)
                     .values(BusLine {
                         line_number: line.public_code,
@@ -45,91 +87,144 @@ impl CisjrImporter {
                     .on_conflict_do_nothing()
                     .execute(&mut conn)
                     .await
-                    .expect("Failed to insert");
+                    .map_err(|err| ImportError::DatabaseError {
+                        err,
+                        step: ImportErrorStep::CreateLines,
+                    })?;
 
                 // Insert line stops
-                let new_stops = publication_delivery
-                    .get_stop_places()
-                    .values()
-                    .map(|e| NewLineStop {
-                        line_number: line.public_code,
-                        name: &e.name,
-                    })
-                    .collect::<Vec<_>>();
                 diesel::insert_into(crate::schema::cisjr_bus_line_stops::table)
-                    .values(new_stops)
+                    .values(
+                        publication_delivery
+                            .get_stop_places()
+                            .values()
+                            .map(|e| NewBusLineStop {
+                                line_number: line.public_code,
+                                name: &e.name,
+                            })
+                            .collect::<Vec<_>>(),
+                    )
                     .on_conflict_do_nothing()
                     .execute(&mut conn)
                     .await
-                    .expect("Failed to insert");
+                    .map_err(|err| ImportError::DatabaseError {
+                        err,
+                        step: ImportErrorStep::CreateLineStops,
+                    })?;
 
-                let stops = LineStop::query()
-                    .filter(
-                        crate::schema::cisjr_bus_line_stops::dsl::line_number.eq(line.public_code),
-                    )
+                // Get inserted stops
+                let stops = BusLineStop::query()
+                    .filter(crate::schema::cisjr_bus_line_stops::line_number.eq(line.public_code))
                     .load(&mut conn)
                     .await
-                    .expect("Failed to query stops");
+                    .map_err(|err| ImportError::DatabaseError {
+                        err,
+                        step: ImportErrorStep::CreateLineStops,
+                    })?;
+                // Create map of stop name to stop id
+                let stop_to_id: HashMap<String, i64> =
+                    HashMap::from_iter(stops.into_iter().map(|stop| (stop.name, stop.id)));
 
-                let mut stop_to_id = HashMap::new();
-                for stop in stops {
-                    stop_to_id.insert(stop.name, stop.id);
-                }
-
+                // Extract service journey patterns and its stops
+                let mut patterns = Vec::new();
                 for pattern in publication_delivery.get_journey_patterns() {
-                    let mut pattern_stops = Vec::new();
-                    for pattern_stop in &pattern.points_in_sequence.items {
-                        pattern_stops.push((
-                            pattern_stop.order,
-                            publication_delivery
-                                .resolve(&pattern_stop.scheduled_stop_point_ref)
-                                .expect("Stops should exist")
-                                .name
-                                .clone(),
-                        ))
-                    }
+                    // Get names and position of the stops in the journey
+                    let mut pattern_stops = pattern
+                        .points_in_sequence
+                        .items
+                        .iter()
+                        .map(|stop| {
+                            (
+                                stop.order,
+                                publication_delivery
+                                    .resolve(&stop.scheduled_stop_point_ref)
+                                    .expect("Stop should exist")
+                                    .name
+                                    .as_str(),
+                            )
+                        })
+                        .collect::<Vec<_>>();
+                    // Sort them by position (asc)
                     pattern_stops.sort_by_key(|e| e.0);
+
+                    // Join stop names to form long string, that we can hash
                     let stop_list = pattern_stops
                         .iter()
-                        .map(|e| e.1.as_str())
+                        .map(|e| e.1)
                         .collect::<Vec<_>>()
                         .join("@");
 
-                    let hash = xxh3_64(stop_list.as_bytes());
+                    // Calculate hash of the stops in the pattern
+                    let hash = xxh3_64(stop_list.as_bytes()) as i64;
 
-                    diesel::insert_into(crate::schema::cisjr_bus_sequences::table)
-                        .values(NewBusSequence {
-                            line_number: line.public_code,
-                            hash: hash as i64,
-                        })
-                        .on_conflict_do_nothing()
-                        .execute(&mut conn)
-                        .await
-                        .expect("Failed to insert");
-
-                    let sequence = BusSequence::query()
-                        .filter(crate::schema::cisjr_bus_sequences::dsl::hash.eq(hash as i64))
-                        .first(&mut conn)
-                        .await
-                        .expect("Failed to query stops");
-
-                    diesel::insert_into(crate::schema::cisjr_bus_sequence_stops::table)
-                        .values(
-                            pattern_stops
-                                .iter()
-                                .map(|(stop_order, stop_name)| NewBusSequenceStop {
-                                    sequence: sequence.id,
-                                    stop: stop_to_id[stop_name],
-                                    position: *stop_order as i16,
-                                })
-                                .collect::<Vec<_>>(),
-                        )
-                        .on_conflict_do_nothing()
-                        .execute(&mut conn)
-                        .await
-                        .expect("Failed to insert");
+                    // Add them to list of patterns
+                    patterns.push((hash, pattern_stops));
                 }
+
+                // Insert sequences
+                diesel::insert_into(crate::schema::cisjr_bus_sequences::table)
+                    .values(
+                        patterns
+                            .iter()
+                            .map(|e| NewBusSequence {
+                                line_number: line.public_code,
+                                hash: e.0,
+                            })
+                            .collect::<Vec<_>>(),
+                    )
+                    .on_conflict_do_nothing()
+                    .execute(&mut conn)
+                    .await
+                    .map_err(|err| ImportError::DatabaseError {
+                        err,
+                        step: ImportErrorStep::CreateSequences,
+                    })?;
+
+                // Get inserted sequences
+                let sequences = BusSequence::query()
+                    .filter(crate::schema::cisjr_bus_sequences::line_number.eq(line.public_code))
+                    .load(&mut conn)
+                    .await
+                    .map_err(|err| ImportError::DatabaseError {
+                        err,
+                        step: ImportErrorStep::CreateSequences,
+                    })?;
+                // Create map of sequence hash to sequence id
+                let hash_to_sequence: HashMap<i64, i32> = HashMap::from_iter(
+                    sequences
+                        .into_iter()
+                        .map(|sequence| (sequence.hash, sequence.id)),
+                );
+
+                // Insert sequence stops
+                diesel::insert_into(crate::schema::cisjr_bus_sequence_stops::table)
+                    .values(
+                        patterns
+                            .iter()
+                            .map(|(pattern_hash, pattern_stops)| {
+                                pattern_stops
+                                    .iter()
+                                    .map(|pattern_stop| NewBusSequenceStop {
+                                        sequence: hash_to_sequence[pattern_hash],
+                                        stop: stop_to_id[pattern_stop.1],
+                                        position: pattern_stop.0 as i16,
+                                    })
+                                    .collect::<Vec<_>>()
+                            })
+                            .flatten()
+                            .collect::<Vec<_>>(),
+                    )
+                    .on_conflict_do_nothing()
+                    .execute(&mut conn)
+                    .await
+                    .map_err(|err| ImportError::DatabaseError {
+                        err,
+                        step: ImportErrorStep::CreateSequenceStops,
+                    })?;
             }
+            span.exit();
         }
+        span.exit();
+        Ok(())
     }
 }

@@ -20,6 +20,9 @@ struct Args {
     /// Downloads data from CISJR
     #[arg(long, action)]
     import_cisjr_download: bool,
+    /// Imports data from CISJR
+    #[arg(long, action)]
+    import_cisjr_import: bool,
 }
 
 #[tokio::main]
@@ -83,9 +86,14 @@ async fn main() {
             error!("Failed to download CISJR data: {err}");
         }
     }
-    state
-        .importers()
-        .cisjr()
-        .import(state.db_conn().await)
-        .await;
+    if args.import_cisjr_import {
+        if let Err(err) = state
+            .importers()
+            .cisjr()
+            .import(state.db_conn().await)
+            .await
+        {
+            error!("Failed to import CISJR data: {err}");
+        }
+    }
 }

@@ -6,9 +6,9 @@ pub struct BusLine {
     pub line_number: i32,
 }
 
-#[derive(HasQuery, Debug)]
+#[derive(HasQuery)]
 #[diesel(table_name = crate::schema::cisjr_bus_line_stops)]
-pub struct LineStop {
+pub struct BusLineStop {
     pub id: i64,
     pub line_number: i32,
     pub name: String,
@@ -16,7 +16,7 @@ pub struct LineStop {
 
 #[derive(Insertable)]
 #[diesel(table_name = crate::schema::cisjr_bus_line_stops)]
-pub struct NewLineStop<'a> {
+pub struct NewBusLineStop<'a> {
     pub line_number: i32,
     pub name: &'a str,
 }
