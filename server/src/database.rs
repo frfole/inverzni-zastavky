@@ -7,6 +7,8 @@ use diesel_migrations::{EmbeddedMigrations, MigrationHarness, embed_migrations};
 const MIGRATIONS: EmbeddedMigrations = embed_migrations!();
 
 pub type DatabasePool = deadpool::managed::Pool<AsyncDieselConnectionManager<AsyncPgConnection>>;
+pub type DatabaseConnection =
+    deadpool::managed::Object<AsyncDieselConnectionManager<AsyncPgConnection>>;
 
 /// Connects to the database
 pub fn connect_database(database_url: String) -> Option<DatabasePool> {

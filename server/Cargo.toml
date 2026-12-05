@@ -22,6 +22,7 @@ xxhash-rust = { version = "0.8.21", features = ["xxh3"] }
 futures = { version = "0.3.34" }
 deadpool = { version = "0.13.1" }
 tokio = { version = "1.54.1", features = ["rt", "rt-multi-thread", "macros", "fs"] }
+tokio-util = { version = "0.7.20" }
 
 # Logging
 tracing = { version = "0.1.44" }
@@ -29,3 +30,11 @@ tracing-subscriber = { version = "0.3.23" }
 
 # Downloading
 reqwest = { version = "0.13.5", features = ["stream"] }
+
+# Parsing
+serde = { version = "1.0.229", features = ["derive"] }
+quick-xml = { version = "0.42.0", features = ["serialize", "async-tokio"] }
+
+# Other
+chrono = { version = "0.4.45", features = ["serde"] }
+async_zip = { version = "0.0.19", features = ["tokio-fs", "deflate"] }

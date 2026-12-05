@@ -1,6 +1,7 @@
 mod app;
 pub mod database;
 pub mod importer;
+pub mod schema;
 
 use crate::app::AppState;
 use crate::database::{connect_database, run_migrations};
@@ -82,4 +83,9 @@ async fn main() {
             error!("Failed to download CISJR data: {err}");
         }
     }
+    state
+        .importers()
+        .cisjr()
+        .import(state.db_conn().await)
+        .await;
 }
