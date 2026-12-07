@@ -22,25 +22,132 @@ List of sources, excluding software libraries, used for this project or sources 
 - Autobusové zastávky Integrovaného dopravního systému IDOL
   - URL: https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F70891508%2F651d1ecf37ece9ac4d6abfaf6a3ce65a
   - license: CC BY-SA 4.0
+  - related links:
+    - https://geoportal.kraj-lbc.cz/micka/record/basic/584954b2-b240-4296-97f8-ae62c371c416
+  - formats:
+    - SHP, EPSG:5514
+    - SHP, EPSG:4326
+    - GML, EPSG:4326
+    - KMZ, EPSG:4326
 - Autobusové zastávky v Karlovarském kraji
   - URL: https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F70891168%2Fd8a1809eda2ad961cd7cb9cbae0c87e4
   - license: CC BY 4.0
+  - related links:
+    - https://www.datazapad.cz/datasets/979283f4b7ec4b778b8eed7aab6917c3/about
+  - formats:
+    - EXCEL, EPSG:4326
+    - GeoPackage, ESPG:4326
+    - GeoJSON, EPSG:4326
+    - KML, EPSG:4326
+    - File Geodatabase
+    - Feature Collection, EPSG:4326
+    - CSV, EPSG:4326
+    - SQLite Geodatabase, EPSG:4326
+    - Shapefile, EPSG:4326
 - Autobusové zastávky VDKHK
   - URL: https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F70889546%2Ffd433e2ded5c585e2402bc57546ed990
   - license: CC0 1.0
+  - related links:
+    - https://www.datakhk.cz/datasets/ab928607832141f8bebb36261593107a_0/about
+  - formats:
+    - EXCEL, EPSG:4326
+    - GeoPackage, ESPG:4326
+    - GeoJSON, EPSG:4326
+    - KML, EPSG:4326
+    - File Geodatabase
+    - Feature Collection, EPSG:4326
+    - CSV, EPSG:4326
+    - SQLite Geodatabase, EPSG:4326
+    - Shapefile, EPSG:4326
 - CIS zastávky ÚK
   - URL: https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F70892156%2F1fdd8e72bedfc2cf53c322f799937ef3
   - license: probably public domain
+  - related links:
+    - https://tabule.portabo.cz/api/v1-tabule
+  - formats:
+    - API
 - Zastávky a označníky PID
   - URL: https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F60437359%2Fb1cfab140bb42c068906fd5364113110
   - related links:
     - https://pid.cz/o-systemu/opendata/#h-stops
   - license: CC BY 4.0
+  - formats:
+    - xml, EPSG:4326, EPSG:5514
+    - json, EPSG:4326, EPSG:5514
 - Zastávky veřejné dopravy Jihočeského kraje
   - URL: https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F70890650%2F227359046
   - related links:
     - https://geoportal.kraj-jihocesky.gov.cz/portal/mapy/doprava-a-silnicni-hospodarstvi/zastavky-verejne-dopravy
   - license: CC0
+  - formats:
+    - WMS
+    - SHP, EPSG:5514
+    - KML, EPSG:4326
+    - KML, EPSG:5514
+    - GeoPackage, EPSG:5514
 - Zastávky veřejné hromadné dopravy v Moravskoslezském kraji
   - URL: https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F70890692%2F13a9d4115f56cd383bac48e36dbcc2a1
   - license: CC BY 4.0
+  - related links:
+    - https://datamsk-mskraj.hub.arcgis.com/datasets/0c8d67cd095543adb3ba08d4dc62c0cb_0/about
+  - formats:
+    - SHP, EPSG:4626
+    - GeoJSON, EPSG:4626
+    - KML, EPSG:4626
+- Autobusové a železniční zastávky, zóny IDP
+  - URL: https://mapy.plzensky-kraj.cz/gis/zastavky/
+  - related links:
+    - https://mapy.plzensky-kraj.cz/ArcGIS/services/zastavky/mapserver/WMSServer?
+    - https://mapy.plzensky-kraj.cz/ArcGIS/rest/services/zastavky/MapServer
+  - license: CC BY (2026-12-06 sent request for license, 2026-12-07 received license)
+- Evidence zastávek (Kraj Vysočina)
+  - URL: https://maps.kr-vysocina.cz/pfa/apps/experiencebuilder/experience/?id=35f5446c4d7b497490afaa7bb3c7f50b
+  - note: Not publicly accessible
+  - related links:
+    - https://maps.kr-vysocina.cz/ags/rest/services/Doprava/Pasport_zastavka/MapServer
+- Autobusové zastávky v Pardubickém kraji
+  - URL: https://data.pardubickykraj.cz/datasets/e37ccacd002d4909a0931ff62223d3b8/about
+  - license: CC0 1.0
+  - formats:
+    - EXCEL, EPSG:4326
+    - GeoPackage, ESPG:4326
+    - GeoJSON, EPSG:4326
+    - KML, EPSG:4326
+    - File Geodatabase
+    - Feature Collection, EPSG:4326
+    - CSV, EPSG:4326
+    - SQLite Geodatabase, EPSG:4326
+    - Shapefile, EPSG:4326
+- Zastávky hromadné dopravy v Olomouckém kraji
+  - URL: https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F60609460%2F2f45d1af07f3b3b6b2ecb3cc7e28855b
+  - license: CC0 1.0
+  - related links:
+    - https://www.dataok.cz/datasets/3e42001252dc42fdbf5f3c8240be779e/about
+  - formats:
+    - CSV, EPSG:4326
+    - SHP, EPSG:4326
+    - GeoJSON, EPSG:4326
+    - KML, EPSG:4326
+    - File Geodatabase
+- Zastávky MHD / Public transport stops
+  - URL: https://data.brno.cz/datasets/747a824783044377b6d07a8060e7769d/about
+  - license: CC BY 4.0
+  - formats:
+    - EXCEL, EPSG:4326
+    - GeoPackage, ESPG:4326
+    - GeoJSON, EPSG:4326
+    - KML, EPSG:4326
+    - File Geodatabase
+    - Feature Collection, EPSG:4326
+    - CSV, EPSG:4326
+    - SQLite Geodatabase, EPSG:4326
+    - Shapefile, EPSG:4326
+- Zastávky IDZK
+  - URL: https://datahub.idzk.cz/dokumentace/geodata.html#zastavky-dle-druhu-dopravy
+  - license: CC BY 4.0
+  - related links:
+    - https://datahub.idzk.cz/index.html
+  - formats:
+    - GeoJSON, EPSG:4326
+    - XML, EPSG:4326, EPSG:5514
+    - JSON, EPSG:4326, EPSG:5514
