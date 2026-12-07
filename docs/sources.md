@@ -24,11 +24,14 @@ List of sources, excluding software libraries, used for this project or sources 
   - license: CC BY-SA 4.0
   - related links:
     - https://geoportal.kraj-lbc.cz/micka/record/basic/584954b2-b240-4296-97f8-ae62c371c416
+    - https://geoportal.kraj-lbc.cz/micka/record/basic/589d89be-b044-4e49-a321-49f8c371c416
   - formats:
     - SHP, EPSG:5514
     - SHP, EPSG:4326
     - GML, EPSG:4326
     - KMZ, EPSG:4326
+  - notes:
+    - Field `ID` is not stable - it refers to line from [Seznam zastávek obsažených v CIS JŘ](https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F66003008%2F701562975), whose content is not stable.
 - Autobusové zastávky v Karlovarském kraji
   - URL: https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F70891168%2Fd8a1809eda2ad961cd7cb9cbae0c87e4
   - license: CC BY 4.0
@@ -44,6 +47,9 @@ List of sources, excluding software libraries, used for this project or sources 
     - CSV, EPSG:4326
     - SQLite Geodatabase, EPSG:4326
     - Shapefile, EPSG:4326
+  - notes:
+    - Field `Číslo_zastávky` is some random value which can also be null and can have duplicates.
+    - Field object ID could be stable.
 - Autobusové zastávky VDKHK
   - URL: https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F70889546%2Ffd433e2ded5c585e2402bc57546ed990
   - license: CC0 1.0
@@ -59,6 +65,9 @@ List of sources, excluding software libraries, used for this project or sources 
     - CSV, EPSG:4326
     - SQLite Geodatabase, EPSG:4326
     - Shapefile, EPSG:4326
+  - notes:
+    - Field `oznaceni` is not unique, stops with same name near each other have the same value.
+    - Field `dp_id` and object ID should in theory be unique, because the dataset have been updated only once
 - CIS zastávky ÚK
   - URL: https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F70892156%2F1fdd8e72bedfc2cf53c322f799937ef3
   - license: probably public domain
@@ -85,6 +94,8 @@ List of sources, excluding software libraries, used for this project or sources 
     - KML, EPSG:4326
     - KML, EPSG:5514
     - GeoPackage, EPSG:5514
+  - notes:
+    - No unique ID.
 - Zastávky veřejné hromadné dopravy v Moravskoslezském kraji
   - URL: https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F70890692%2F13a9d4115f56cd383bac48e36dbcc2a1
   - license: CC BY 4.0
@@ -94,6 +105,8 @@ List of sources, excluding software libraries, used for this project or sources 
     - SHP, EPSG:4626
     - GeoJSON, EPSG:4626
     - KML, EPSG:4626
+  - notes:
+    - Field `ID_ZAS` should be unique and should fit into int4.
 - Autobusové a železniční zastávky, zóny IDP
   - URL: https://mapy.plzensky-kraj.cz/gis/zastavky/
   - related links:
@@ -102,9 +115,10 @@ List of sources, excluding software libraries, used for this project or sources 
   - license: CC BY (2026-12-06 sent request for license, 2026-12-07 received license)
 - Evidence zastávek (Kraj Vysočina)
   - URL: https://maps.kr-vysocina.cz/pfa/apps/experiencebuilder/experience/?id=35f5446c4d7b497490afaa7bb3c7f50b
-  - note: Not publicly accessible
+  - note: Map server is publicly accessible, feature server is also publicly accessible, but not intended.
   - related links:
     - https://maps.kr-vysocina.cz/ags/rest/services/Doprava/Pasport_zastavka/MapServer
+  - license: unknown
 - Autobusové zastávky v Pardubickém kraji
   - URL: https://data.pardubickykraj.cz/datasets/e37ccacd002d4909a0931ff62223d3b8/about
   - license: CC0 1.0
@@ -151,3 +165,6 @@ List of sources, excluding software libraries, used for this project or sources 
     - GeoJSON, EPSG:4326
     - XML, EPSG:4326, EPSG:5514
     - JSON, EPSG:4326, EPSG:5514
+- OpenStreetMap
+- Wikimedia Commons
+- Municipality sites 

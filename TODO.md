@@ -7,6 +7,19 @@
     2. [x] Create tables from CISJR data using migration
 2. [x] CISJR data import
 3. [ ] Import external locations
+   1. [ ] IDOL
+   2. [ ] Karlovarský kraj
+   3. [ ] Královéhradecký kraj
+   4. [ ] Ústecký kraj
+   5. [ ] PID
+   6. [ ] Jihočeský kraj
+   7. [ ] Moravskoslezský kraj
+   8. [ ] Plzeňský kraj
+   9. [ ] Pardubický kraj
+   10. [ ] Olomoucký kraj
+   11. [ ] Jihomoravský kraj
+   12. [ ] IDZK
+   13. [ ] Kraj Vysočina (awaiting for license information or publication in Národní katalog dat)
 4. [ ] Create endpoint to get stops in certain area
 5. [ ] Begin web UI development
    1. [ ] Show location of stops
