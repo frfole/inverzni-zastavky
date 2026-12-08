@@ -8,7 +8,7 @@
 2. [x] CISJR data import
 3. [ ] Import external locations
    1. [x] IDOL
-   2. [ ] Karlovarský kraj
+   2. [x] Karlovarský kraj
    3. [ ] Královéhradecký kraj
    4. [ ] Ústecký kraj
    5. [ ] PID

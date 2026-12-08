@@ -27,6 +27,9 @@ struct Args {
     /// Imports data from IDOL
     #[arg(long, action)]
     import_idol: bool,
+    /// Imports data from Karlovarský kraj
+    #[arg(long, action)]
+    import_karlovarsky: bool,
 }
 
 #[tokio::main]
@@ -108,6 +111,16 @@ async fn main() {
             .await
         {
             error!("Failed to import IDOL data: {err}");
+        }
+    }
+    if args.import_karlovarsky {
+        if let Err(err) = state
+            .importers()
+            .karlovarsky()
+            .import(state.db_conn().await, state.web_client())
+            .await
+        {
+            error!("Failed to import data from Karlovarsky region: {err}");
         }
     }
 }
