@@ -5,7 +5,7 @@ edition = "2024"
 
 [dependencies]
 # Database
-diesel = { version = "2.4.0" }
+diesel = { version = "2.4.0", features = ["chrono"] }
 diesel-async = { version = "0.10.0", features = ["postgres", "deadpool", "migrations"] }
 diesel_migrations = { version = "2.4.0" }
 

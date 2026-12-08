@@ -1,6 +1,7 @@
 mod app;
 pub mod database;
 pub mod importer;
+pub mod model;
 pub mod schema;
 
 use crate::app::AppState;
@@ -23,6 +24,9 @@ struct Args {
     /// Imports data from CISJR
     #[arg(long, action)]
     import_cisjr_import: bool,
+    /// Imports data from IDOL
+    #[arg(long, action)]
+    import_idol: bool,
 }
 
 #[tokio::main]
@@ -31,8 +35,8 @@ async fn main() {
 
     // Configure logging
     let tracing_subscriber = FmtSubscriber::builder()
-        .with_span_events(FmtSpan::ENTER)
-        .with_max_level(Level::INFO)
+        .with_span_events(FmtSpan::ENTER | FmtSpan::EXIT)
+        .with_max_level(Level::DEBUG)
         .finish();
     if let Err(err) = tracing::subscriber::set_global_default(tracing_subscriber) {
         eprintln!("Failed to setup logger: {err}");
@@ -94,6 +98,16 @@ async fn main() {
             .await
         {
             error!("Failed to import CISJR data: {err}");
+        }
+    }
+    if args.import_idol {
+        if let Err(err) = state
+            .importers()
+            .idol()
+            .import(state.db_conn().await, state.web_client())
+            .await
+        {
+            error!("Failed to import IDOL data: {err}");
         }
     }
 }

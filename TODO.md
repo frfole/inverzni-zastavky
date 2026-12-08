@@ -7,7 +7,7 @@
     2. [x] Create tables from CISJR data using migration
 2. [x] CISJR data import
 3. [ ] Import external locations
-   1. [ ] IDOL
+   1. [x] IDOL
    2. [ ] Karlovarský kraj
    3. [ ] Královéhradecký kraj
    4. [ ] Ústecký kraj
