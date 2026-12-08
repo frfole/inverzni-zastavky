@@ -9,7 +9,7 @@
 3. [ ] Import external locations
    1. [x] IDOL
    2. [x] Karlovarský kraj
-   3. [ ] Královéhradecký kraj
+   3. [x] Královéhradecký kraj
    4. [ ] Ústecký kraj
    5. [ ] PID
    6. [ ] Jihočeský kraj
@@ -32,6 +32,8 @@
 
 ## Other
 
+- [ ] Extract URL -> Bytes part to own method
+- [ ] Create common import error
 - [x] Use ServiceLink to get distances between stops in CISJR data
   1. [x] Remove column `cisjr_bus_sequence_stops.t_from_previous`, which currently does not have any value
   2. [x] Create table `cisjr_bus_stop_distances(line, from, to, distance)` including constrains  

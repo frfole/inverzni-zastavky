@@ -30,6 +30,9 @@ struct Args {
     /// Imports data from Karlovarský kraj
     #[arg(long, action)]
     import_karlovarsky: bool,
+    /// Imports data from VDKHK
+    #[arg(long, action)]
+    import_vdkhk: bool,
 }
 
 #[tokio::main]
@@ -121,6 +124,16 @@ async fn main() {
             .await
         {
             error!("Failed to import data from Karlovarsky region: {err}");
+        }
+    }
+    if args.import_vdkhk {
+        if let Err(err) = state
+            .importers()
+            .vdkhk()
+            .import(state.db_conn().await, state.web_client())
+            .await
+        {
+            error!("Failed to import data from VDKHK: {err}");
         }
     }
 }

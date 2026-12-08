@@ -50,12 +50,12 @@ impl KarlovarskyImporter {
             stops.push(NewExternalStop {
                 name: a.property("Název").map(|value| value.as_str()).flatten(),
                 wgs84_x: a
-                    .property("x")
+                    .property("y")
                     .map(|value| value.as_f64())
                     .flatten()
                     .expect("Stop should have location"),
                 wgs84_y: a
-                    .property("y")
+                    .property("x")
                     .map(|value| value.as_f64())
                     .flatten()
                     .expect("Stop should have location"),
