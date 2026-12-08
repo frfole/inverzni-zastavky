@@ -33,6 +33,9 @@ struct Args {
     /// Imports data from VDKHK
     #[arg(long, action)]
     import_vdkhk: bool,
+    /// Imports data from DUK
+    #[arg(long, action)]
+    import_duk: bool,
 }
 
 #[tokio::main]
@@ -134,6 +137,16 @@ async fn main() {
             .await
         {
             error!("Failed to import data from VDKHK: {err}");
+        }
+    }
+    if args.import_duk {
+        if let Err(err) = state
+            .importers()
+            .duk()
+            .import(state.db_conn().await, state.web_client())
+            .await
+        {
+            error!("Failed to import data from DUK: {err}");
         }
     }
 }

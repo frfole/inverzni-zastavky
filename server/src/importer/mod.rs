@@ -1,10 +1,12 @@
 use crate::importer::cisjr::CisjrImporter;
+use crate::importer::duk::DukImporter;
 use crate::importer::idol::IdolImporter;
 use crate::importer::karlovarsky::KarlovarskyImporter;
 use crate::importer::vdkhk::VdkhkImporter;
 use std::path::PathBuf;
 
 pub mod cisjr;
+pub mod duk;
 pub mod idol;
 pub mod karlovarsky;
 mod utils;
@@ -15,6 +17,7 @@ pub struct Importers {
     idol: IdolImporter,
     karlovarsky: KarlovarskyImporter,
     vdkhk: VdkhkImporter,
+    duk: DukImporter,
 }
 
 impl Importers {
@@ -24,6 +27,7 @@ impl Importers {
             idol: IdolImporter::new(),
             karlovarsky: KarlovarskyImporter::new(),
             vdkhk: VdkhkImporter::new(),
+            duk: DukImporter::new(),
         }
     }
 
@@ -41,5 +45,9 @@ impl Importers {
 
     pub fn vdkhk(&self) -> &VdkhkImporter {
         &self.vdkhk
+    }
+
+    pub fn duk(&self) -> &DukImporter {
+        &self.duk
     }
 }

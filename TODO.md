@@ -10,7 +10,7 @@
    1. [x] IDOL
    2. [x] Karlovarský kraj
    3. [x] Královéhradecký kraj
-   4. [ ] Ústecký kraj
+   4. [x] Ústecký kraj
    5. [ ] PID
    6. [ ] Jihočeský kraj
    7. [ ] Moravskoslezský kraj
