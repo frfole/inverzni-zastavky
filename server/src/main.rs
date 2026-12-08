@@ -36,6 +36,9 @@ struct Args {
     /// Imports data from DUK
     #[arg(long, action)]
     import_duk: bool,
+    /// Imports data from PID
+    #[arg(long, action)]
+    import_pid: bool,
 }
 
 #[tokio::main]
@@ -147,6 +150,16 @@ async fn main() {
             .await
         {
             error!("Failed to import data from DUK: {err}");
+        }
+    }
+    if args.import_pid {
+        if let Err(err) = state
+            .importers()
+            .pid()
+            .import(state.db_conn().await, state.web_client())
+            .await
+        {
+            error!("Failed to import data from PID: {err}");
         }
     }
 }

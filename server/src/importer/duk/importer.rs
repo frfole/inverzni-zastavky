@@ -21,7 +21,7 @@ impl DukImporter {
             // Create request
             let _span = debug_span!("Downloading dataset").entered();
             let request = client
-                .get("https://tabule.portabo.cz/api/v1-tabule/cis/GetStations/")
+                .get(DATA_URL)
                 .build()
                 .map_err(|err| DukImportError::WebRequestFailed { err })?;
             // Send the request
@@ -50,7 +50,7 @@ impl DukImporter {
         for stop in &a.item_list {
             stops.push(NewExternalStop {
                 source: source.id,
-                is_group_member: true, // TODO: determine if it is in fact member of the group
+                is_group_member: true,
                 in_source_id: None,
                 wgs84_x: stop.latitude,
                 wgs84_y: stop.longitude,
