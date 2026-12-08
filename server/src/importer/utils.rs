@@ -137,6 +137,8 @@ impl Display for InsertStopsError {
     }
 }
 
+impl Error for InsertStopsError {}
+
 /// Insert external stops. If the (source, id of the stop in the source) exist, its metadata get update, otherwise
 /// the stop gets inserted.
 ///
@@ -165,5 +167,42 @@ pub async fn insert_external_stops<'a>(
         .execute(conn)
         .await
         .map_err(|err| InsertStopsError::DatabaseError { err })?;
+    Ok(())
+}
+
+/// Represents an error of [`clear_external_stops`]
+#[derive(Debug)]
+pub enum ClearStopsError {
+    /// Database related error
+    DatabaseError { err: diesel::result::Error },
+}
+
+impl Display for ClearStopsError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ClearStopsError::DatabaseError { err } => {
+                write!(f, "Database error while clearing stops: {err}")
+            }
+        }
+    }
+}
+
+impl Error for ClearStopsError {}
+
+/// Deletes stops from certain source
+///
+/// # Arguments
+///
+/// * `conn` Database connection
+/// * `source` ID of the source to delete stops of
+pub async fn clear_external_stops(
+    conn: &mut DatabaseConnection,
+    source: i32,
+) -> Result<(), ClearStopsError> {
+    diesel::delete(schema::external_stops::table)
+        .filter(schema::external_stops::source.eq(source))
+        .execute(conn)
+        .await
+        .map_err(|err| ClearStopsError::DatabaseError { err })?;
     Ok(())
 }

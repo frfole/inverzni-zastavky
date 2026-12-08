@@ -1,35 +1,18 @@
+use crate::importer::utils::{ClearStopsError, CreateSourceError, InsertStopsError};
 use quick_xml::DeError;
 use std::error::Error;
 use std::fmt::{Display, Formatter};
 
 #[derive(Debug)]
 pub enum IdolImportError {
-    WebRequestFailed {
-        err: reqwest::Error,
-    },
-    FailedToReadZipArchive {
-        err: async_zip::error::ZipError,
-    },
-    FailedToExtractGMLFile {
-        err: std::io::Error,
-    },
+    WebRequestFailed { err: reqwest::Error },
+    FailedToReadZipArchive { err: async_zip::error::ZipError },
+    FailedToExtractGMLFile { err: std::io::Error },
     GMLFileDoesNotExist {},
-    FailedToParseGMLFile {
-        err: DeError,
-    },
-    DatabaseError {
-        err: diesel::result::Error,
-        step: IdolImportStep,
-    },
-}
-
-#[derive(Debug)]
-pub enum IdolImportStep {
-    CreateSource,
-    GetCreatedSource,
-    CreateSourceLinks,
-    DeleteOldStops,
-    CreateStops,
+    FailedToParseGMLFile { err: DeError },
+    FailedToCreateSource { err: CreateSourceError },
+    FailedToClearStops { err: ClearStopsError },
+    FailedToInsertStops { err: InsertStopsError },
 }
 
 impl Display for IdolImportError {
@@ -50,15 +33,14 @@ impl Display for IdolImportError {
             IdolImportError::FailedToParseGMLFile { err } => {
                 write!(f, "Failed to parse GML file: {err}")
             }
-            IdolImportError::DatabaseError { err, step } => {
-                let step = match step {
-                    IdolImportStep::CreateSource => "creating source",
-                    IdolImportStep::GetCreatedSource => "getting created source",
-                    IdolImportStep::CreateSourceLinks => "creating source links",
-                    IdolImportStep::DeleteOldStops => "deleting old stops",
-                    IdolImportStep::CreateStops => "creating new stops",
-                };
-                write!(f, "Database error while {step}: {err}")
+            IdolImportError::FailedToCreateSource { err } => {
+                write!(f, "Failed to create source: {err}")
+            }
+            IdolImportError::FailedToClearStops { err } => {
+                write!(f, "Failed to clear stops: {err}")
+            }
+            IdolImportError::FailedToInsertStops { err } => {
+                write!(f, "Failed to insert stops: {err}")
             }
         }
     }
