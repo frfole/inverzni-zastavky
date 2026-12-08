@@ -94,6 +94,20 @@ impl PublicationDelivery {
         }
         res
     }
+
+    /// Gets defined [`ServiceLink`]s
+    pub fn get_service_links(&self) -> Vec<&ServiceLink> {
+        self.data_objects
+            .items
+            .iter()
+            .flat_map(|composite_frame| &composite_frame.frames.items)
+            .filter_map(|frame| match frame {
+                Frame::ServiceFrame { service_links, .. } => Some(&service_links.items),
+                _ => None,
+            })
+            .flatten()
+            .collect::<Vec<_>>()
+    }
 }
 
 impl ReferenceResolver<UicOperatingPeriod> for PublicationDelivery {

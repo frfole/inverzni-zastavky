@@ -2,6 +2,7 @@ use crate::database::DatabaseConnection;
 use crate::importer::cisjr::CisjrImporter;
 use crate::importer::cisjr::database::{
     BusLine, BusLineStop, BusSequence, NewBusLineStop, NewBusSequence, NewBusSequenceStop,
+    NewBusStopDistance,
 };
 use crate::importer::cisjr::error::{ImportError, ImportErrorStep};
 use crate::importer::cisjr::netex::impls::ReferenceResolver;
@@ -124,6 +125,52 @@ impl CisjrImporter {
                 // Create map of stop name to stop id
                 let stop_to_id: HashMap<String, i64> =
                     HashMap::from_iter(stops.into_iter().map(|stop| (stop.name, stop.id)));
+
+                // Insert stop distances
+                let mut distances: HashMap<(i64, i64), (i32, i32)> = HashMap::new();
+                for link in publication_delivery.get_service_links() {
+                    let from_stop = stop_to_id[&publication_delivery
+                        .resolve(&link.from_point_ref)
+                        .expect("Stop should exist")
+                        .name];
+                    let to_stop = stop_to_id[&publication_delivery
+                        .resolve(&link.to_point_ref)
+                        .expect("Stop should exist")
+                        .name];
+                    if from_stop == to_stop {
+                        // There are links that refer to the same name of stop (but not actual stop)
+                        continue;
+                    }
+                    let entry = distances
+                        .entry((from_stop.min(to_stop), from_stop.max(to_stop)))
+                        .or_insert((0, 0));
+                    entry.0 += link.distance;
+                    entry.1 += 1;
+                }
+                diesel::insert_into(crate::schema::cisjr_bus_stop_distances::table)
+                    .values(
+                        distances
+                            .into_iter()
+                            .map(|((from, to), (total_distance, count))| NewBusStopDistance {
+                                from_stop: from,
+                                to_stop: to,
+                                distance: total_distance / count,
+                            })
+                            .collect::<Vec<_>>(),
+                    )
+                    .on_conflict(diesel::upsert::on_constraint(
+                        "cisjr_bus_stop_distances__uk",
+                    ))
+                    .do_update()
+                    .set(crate::schema::cisjr_bus_stop_distances::distance.eq(
+                        diesel::upsert::excluded(crate::schema::cisjr_bus_stop_distances::distance),
+                    ))
+                    .execute(&mut conn)
+                    .await
+                    .map_err(|err| ImportError::DatabaseError {
+                        err,
+                        step: ImportErrorStep::CreateStopDistances,
+                    })?;
 
                 // Extract service journey patterns and its stops
                 let mut patterns = Vec::new();

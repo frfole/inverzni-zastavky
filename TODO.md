@@ -29,3 +29,10 @@
 7. [ ] Show next line to map and its details in UI
 8. [ ] Create endpoint for locating line stop
 9. [ ] Implement locating behavior in UI
+
+## Other
+
+- [x] Use ServiceLink to get distances between stops in CISJR data
+  1. [x] Remove column `cisjr_bus_sequence_stops.t_from_previous`, which currently does not have any value
+  2. [x] Create table `cisjr_bus_stop_distances(line, from, to, distance)` including constrains  
+  3. [x] Populate it with values

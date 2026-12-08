@@ -36,6 +36,7 @@ pub enum ImportError {
 pub enum ImportErrorStep {
     CreateLines,
     CreateLineStops,
+    CreateStopDistances,
     CreateSequences,
     CreateSequenceStops,
 }
@@ -79,6 +80,9 @@ impl Display for ImportError {
                 }
                 ImportErrorStep::CreateLineStops => {
                     write!(f, "Database error when creating line stops: {err}")
+                }
+                ImportErrorStep::CreateStopDistances => {
+                    write!(f, "Database error when creating stop distances: {err}")
                 }
                 ImportErrorStep::CreateSequences => {
                     write!(f, "Database error when creating sequence: {err}")
