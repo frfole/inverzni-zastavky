@@ -16,9 +16,7 @@ pub struct StopsSchema {
     /// Name of the stop
     pub name: String,
     /// Latitude of the stop
-    pub latitude: f64,
+    pub latitude: Option<f64>,
     /// Longitude of the stop
-    pub longitude: f64,
-    /// Zone of the stop
-    pub zone: i32,
+    pub longitude: Option<f64>,
 }

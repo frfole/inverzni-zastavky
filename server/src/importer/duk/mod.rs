@@ -2,7 +2,7 @@ mod error;
 mod importer;
 mod types;
 
-const DATA_URL: &str = "https://tabule.portabo.cz/api/v1-tabule/cis/GetStations/";
+const DATA_URL: &str = "https://tabule.portabo.cz/api/v1-tabule/cis/GetStations";
 
 pub struct DukImporter {}
 

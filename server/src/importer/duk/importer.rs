@@ -48,14 +48,18 @@ impl DukImporter {
         let a: StopsItemList = serde_json::from_reader(Cursor::new(bytes))
             .map_err(|err| DukImportError::FailedToParseData { err })?;
         for stop in &a.item_list {
-            stops.push(NewExternalStop {
-                source: source.id,
-                is_group_member: true,
-                in_source_id: None,
-                wgs84_x: stop.latitude,
-                wgs84_y: stop.longitude,
-                name: Some(&stop.name),
-            })
+            if let Some(lat) = stop.latitude
+                && let Some(lon) = stop.longitude
+            {
+                stops.push(NewExternalStop {
+                    source: source.id,
+                    is_group_member: true,
+                    in_source_id: None,
+                    wgs84_x: lat,
+                    wgs84_y: lon,
+                    name: Some(&stop.name),
+                })
+            }
         }
 
         // Clear old stops
