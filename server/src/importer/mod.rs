@@ -5,6 +5,7 @@ use crate::importer::idpk::IdpkImporter;
 use crate::importer::jck::JckImporter;
 use crate::importer::karlovarsky::KarlovarskyImporter;
 use crate::importer::msk::MskImporter;
+use crate::importer::pak::PakImporter;
 use crate::importer::pid::PidImporter;
 use crate::importer::vdkhk::VdkhkImporter;
 use std::path::PathBuf;
@@ -16,6 +17,7 @@ pub mod idpk;
 pub mod jck;
 pub mod karlovarsky;
 pub mod msk;
+pub mod pak;
 pub mod pid;
 mod utils;
 pub mod vdkhk;
@@ -30,6 +32,7 @@ pub struct Importers {
     jck: JckImporter,
     msk: MskImporter,
     idpk: IdpkImporter,
+    pak: PakImporter,
 }
 
 impl Importers {
@@ -44,6 +47,7 @@ impl Importers {
             jck: JckImporter::new(),
             msk: MskImporter::new(),
             idpk: IdpkImporter::new(),
+            pak: PakImporter::new(),
         }
     }
 
@@ -81,5 +85,9 @@ impl Importers {
 
     pub fn idpk(&self) -> &IdpkImporter {
         &self.idpk
+    }
+
+    pub fn pak(&self) -> &PakImporter {
+        &self.pak
     }
 }

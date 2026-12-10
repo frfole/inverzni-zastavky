@@ -48,6 +48,9 @@ struct Args {
     /// Imports data from IDPK
     #[arg(long, action)]
     import_idpk: bool,
+    /// Imports data from Pardubický kraj
+    #[arg(long, action)]
+    import_pak: bool,
 }
 
 #[tokio::main]
@@ -199,6 +202,16 @@ async fn main() {
             .await
         {
             error!("Failed to import data from IDPK: {err}");
+        }
+    }
+    if args.import_pak {
+        if let Err(err) = state
+            .importers()
+            .pak()
+            .import(state.db_conn().await, state.web_client())
+            .await
+        {
+            error!("Failed to import data from Pardubický kraj: {err}");
         }
     }
 }

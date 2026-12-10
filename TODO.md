@@ -15,7 +15,7 @@
    6. [x] Jihočeský kraj
    7. [x] Moravskoslezský kraj
    8. [x] Plzeňský kraj
-   9. [ ] Pardubický kraj
+   9. [x] Pardubický kraj
    10. [ ] Olomoucký kraj
    11. [ ] Jihomoravský kraj
    12. [ ] IDZK
