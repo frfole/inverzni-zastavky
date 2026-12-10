@@ -1,6 +1,7 @@
 use crate::importer::cisjr::CisjrImporter;
 use crate::importer::duk::DukImporter;
 use crate::importer::idol::IdolImporter;
+use crate::importer::idpk::IdpkImporter;
 use crate::importer::jck::JckImporter;
 use crate::importer::karlovarsky::KarlovarskyImporter;
 use crate::importer::msk::MskImporter;
@@ -11,6 +12,7 @@ use std::path::PathBuf;
 pub mod cisjr;
 pub mod duk;
 pub mod idol;
+pub mod idpk;
 pub mod jck;
 pub mod karlovarsky;
 pub mod msk;
@@ -27,6 +29,7 @@ pub struct Importers {
     pid: PidImporter,
     jck: JckImporter,
     msk: MskImporter,
+    idpk: IdpkImporter,
 }
 
 impl Importers {
@@ -40,6 +43,7 @@ impl Importers {
             pid: PidImporter::new(),
             jck: JckImporter::new(),
             msk: MskImporter::new(),
+            idpk: IdpkImporter::new(),
         }
     }
 
@@ -73,5 +77,9 @@ impl Importers {
 
     pub fn msk(&self) -> &MskImporter {
         &self.msk
+    }
+
+    pub fn idpk(&self) -> &IdpkImporter {
+        &self.idpk
     }
 }
