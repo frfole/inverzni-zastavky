@@ -13,7 +13,7 @@
    4. [x] Ústecký kraj
    5. [x] PID
    6. [x] Jihočeský kraj
-   7. [ ] Moravskoslezský kraj
+   7. [x] Moravskoslezský kraj
    8. [ ] Plzeňský kraj
    9. [ ] Pardubický kraj
    10. [ ] Olomoucký kraj

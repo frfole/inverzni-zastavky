@@ -42,6 +42,9 @@ struct Args {
     /// Imports data from JcK
     #[arg(long, action)]
     import_jck: bool,
+    /// Imports data from Msk
+    #[arg(long, action)]
+    import_msk: bool,
 }
 
 #[tokio::main]
@@ -173,6 +176,16 @@ async fn main() {
             .await
         {
             error!("Failed to import data from Jihočeský region: {err}");
+        }
+    }
+    if args.import_msk {
+        if let Err(err) = state
+            .importers()
+            .msk()
+            .import(state.db_conn().await, state.web_client())
+            .await
+        {
+            error!("Failed to import data from Moravskoslezský region: {err}");
         }
     }
 }
