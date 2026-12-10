@@ -144,8 +144,11 @@ List of sources, excluding software libraries, used for this project or sources 
     - KML, EPSG:4326
     - File Geodatabase
 - Zastávky MHD / Public transport stops
-  - URL: https://data.brno.cz/datasets/747a824783044377b6d07a8060e7769d/about
+  - URL: https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F44992785%2F53fee3b4f23a01638dd89dbbdfdee037
   - license: CC BY 4.0
+  - related links:
+    - https://data.brno.cz/datasets/747a824783044377b6d07a8060e7769d/about
+    - https://docs.google.com/document/d/18DNCqXtyOlhY1k8WqUysC75RAQaISTVkPvuMjRr4v-o/edit?tab=t.0#heading=h.dnlnb79mzldm
   - formats:
     - EXCEL, EPSG:4326
     - GeoPackage, ESPG:4326

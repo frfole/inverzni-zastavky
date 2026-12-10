@@ -4,6 +4,7 @@ use crate::importer::idol::IdolImporter;
 use crate::importer::idpk::IdpkImporter;
 use crate::importer::idsok::IdsokImporter;
 use crate::importer::jck::JckImporter;
+use crate::importer::jmk::JmkImporter;
 use crate::importer::karlovarsky::KarlovarskyImporter;
 use crate::importer::msk::MskImporter;
 use crate::importer::pak::PakImporter;
@@ -17,6 +18,7 @@ pub mod idol;
 pub mod idpk;
 pub mod idsok;
 pub mod jck;
+pub mod jmk;
 pub mod karlovarsky;
 pub mod msk;
 pub mod pak;
@@ -36,6 +38,7 @@ pub struct Importers {
     idpk: IdpkImporter,
     pak: PakImporter,
     idsok: IdsokImporter,
+    jmk: JmkImporter,
 }
 
 impl Importers {
@@ -52,6 +55,7 @@ impl Importers {
             idpk: IdpkImporter::new(),
             pak: PakImporter::new(),
             idsok: IdsokImporter::new(),
+            jmk: JmkImporter::new(),
         }
     }
 
@@ -97,5 +101,9 @@ impl Importers {
 
     pub fn idsok(&self) -> &IdsokImporter {
         &self.idsok
+    }
+
+    pub fn jmk(&self) -> &JmkImporter {
+        &self.jmk
     }
 }
