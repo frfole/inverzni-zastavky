@@ -18,7 +18,7 @@
    9. [x] Pardubický kraj
    10. [x] Olomoucký kraj
    11. [x] Jihomoravský kraj
-   12. [ ] IDZK
+   12. [x] IDZK
    13. [ ] Kraj Vysočina (awaiting for license information or publication in Národní katalog dat)
 4. [ ] Create endpoint to get stops in certain area
 5. [ ] Begin web UI development

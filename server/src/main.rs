@@ -57,6 +57,9 @@ struct Args {
     /// Imports data for IDS JMK
     #[arg(long, action)]
     import_jmk: bool,
+    /// Imports data from IDZK
+    #[arg(long, action)]
+    import_idzk: bool,
 }
 
 #[tokio::main]
@@ -238,6 +241,16 @@ async fn main() {
             .await
         {
             error!("Failed to import data for IDS JMK: {err}");
+        }
+    }
+    if args.import_idzk {
+        if let Err(err) = state
+            .importers()
+            .idzk()
+            .import(state.db_conn().await, state.web_client())
+            .await
+        {
+            error!("Failed to import data from IDZK: {err}");
         }
     }
 }
