@@ -16,7 +16,7 @@
    7. [x] Moravskoslezský kraj
    8. [x] Plzeňský kraj
    9. [x] Pardubický kraj
-   10. [ ] Olomoucký kraj
+   10. [x] Olomoucký kraj
    11. [ ] Jihomoravský kraj
    12. [ ] IDZK
    13. [ ] Kraj Vysočina (awaiting for license information or publication in Národní katalog dat)
