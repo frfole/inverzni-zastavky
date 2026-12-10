@@ -39,6 +39,9 @@ struct Args {
     /// Imports data from PID
     #[arg(long, action)]
     import_pid: bool,
+    /// Imports data from JcK
+    #[arg(long, action)]
+    import_jck: bool,
 }
 
 #[tokio::main]
@@ -160,6 +163,16 @@ async fn main() {
             .await
         {
             error!("Failed to import data from PID: {err}");
+        }
+    }
+    if args.import_jck {
+        if let Err(err) = state
+            .importers()
+            .jck()
+            .import(state.db_conn().await, state.web_client())
+            .await
+        {
+            error!("Failed to import data from Jihočeský region: {err}");
         }
     }
 }
