@@ -1,11 +1,9 @@
 use crate::database::DatabaseConnection;
+use crate::importer::common::importer::{Importer, StopsImporter};
 use crate::importer::idol::error::IdolImportError;
 use crate::importer::idol::types::FeatureCollection;
 use crate::importer::idol::{DATA_URL, IdolImporter};
-use crate::importer::utils::{
-    clear_external_stops, create_source, create_source_links, insert_external_stops,
-};
-use crate::model::sources::{NewExternalStop, NewSourceLink, Source};
+use crate::model::sources::NewExternalStop;
 use async_zip::base::read1::seek::ZipArchiveReader;
 use futures::AsyncReadExt;
 use futures::io::Cursor;
@@ -78,12 +76,15 @@ impl IdolImporter {
 
         // Create the source if it does not exist yet
         let span = debug_span!("Creating source").entered();
-        let source = self.create_source(&mut conn).await?;
+        let source = self
+            .create_source(&mut conn)
+            .await
+            .map_err(|err| IdolImportError::FailedToCreateSource { err })?;
         span.exit();
 
         // Delete old stops
         let span = debug_span!("Recreating stops").entered();
-        clear_external_stops(&mut conn, source.id)
+        self.clear_external_stops(&mut conn, source.id)
             .await
             .map_err(|err| IdolImportError::FailedToClearStops { err })?;
 
@@ -99,50 +100,11 @@ impl IdolImporter {
                 wgs84_y: e.stop.lon,
             })
             .collect::<Vec<_>>();
-        insert_external_stops(&mut conn, stops)
+        self.insert_external_stops(&mut conn, stops)
             .await
             .map_err(|err| IdolImportError::FailedToInsertStops { err })?;
         span.exit();
 
         Ok(())
-    }
-
-    /// Create source and its links for this importer
-    ///
-    /// # Arguments
-    ///
-    /// * `conn`: Database connection
-    async fn create_source(
-        &self,
-        conn: &mut DatabaseConnection,
-    ) -> Result<Source, IdolImportError> {
-        let source = create_source(conn, "idol-v1", "Zastávky IDOL")
-            .await
-            .map_err(|err| IdolImportError::FailedToCreateSource { err })?;
-
-        create_source_links(conn, vec![
-            NewSourceLink {
-                source: source.id,
-                link: DATA_URL,
-                note: "Download link",
-            },
-            NewSourceLink {
-                source: source.id,
-                link: "https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F70891508%2F651d1ecf37ece9ac4d6abfaf6a3ce65a",
-                note: "NKD link",
-            },
-            NewSourceLink {
-                source: source.id,
-                link: "https://geoportal.kraj-lbc.cz/micka/record/basic/584954b2-b240-4296-97f8-ae62c371c416",
-                note: "Local metadata catalogue",
-            },
-            NewSourceLink {
-                source: source.id,
-                link: "https://geoportal.kraj-lbc.cz/micka/record/basic/589d89be-b044-4e49-a321-49f8c371c416",
-                note: "Description of data",
-            },
-        ]).await.map_err(|err| IdolImportError::FailedToCreateSource { err })?;
-
-        Ok(source)
     }
 }

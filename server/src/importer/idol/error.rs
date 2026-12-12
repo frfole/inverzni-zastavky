@@ -1,4 +1,4 @@
-use crate::importer::utils::{ClearStopsError, CreateSourceError, InsertStopsError};
+use crate::importer::common::error::{ClearStopsError, CreateSourceError, InsertStopsError};
 use quick_xml::DeError;
 use std::error::Error;
 use std::fmt::{Display, Formatter};

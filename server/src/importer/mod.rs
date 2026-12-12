@@ -14,6 +14,7 @@ use crate::importer::vdkhk::VdkhkImporter;
 use std::path::PathBuf;
 
 pub mod cisjr;
+pub mod common;
 pub mod duk;
 pub mod idol;
 pub mod idpk;
@@ -25,7 +26,6 @@ pub mod karlovarsky;
 pub mod msk;
 pub mod pak;
 pub mod pid;
-mod utils;
 pub mod vdkhk;
 
 pub struct Importers {

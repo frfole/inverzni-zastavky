@@ -5,8 +5,8 @@ edition = "2024"
 
 [dependencies]
 # Database
-diesel = { version = "2.4.0", features = ["chrono"] }
-diesel-async = { version = "0.10.0", features = ["postgres", "deadpool", "migrations"] }
+diesel = { version = "2.4.1", features = ["chrono"] }
+diesel-async = { version = "0.10.1", features = ["postgres", "deadpool", "migrations"] }
 diesel_migrations = { version = "2.4.0" }
 
 # Environment variables
@@ -29,10 +29,11 @@ tracing = { version = "0.1.44" }
 tracing-subscriber = { version = "0.3.23" }
 
 # Downloading
-reqwest = { version = "0.13.5", features = ["stream"] }
+# TODO: enable default features and remove native-tls, charest, http2 and system-proxy from features flags after aws-lc will be updated
+reqwest = { version = "0.13.5", features = ["stream", "native-tls", "charset", "http2", "system-proxy"], default-features = false }
 
 # Parsing
-serde = { version = "1.0.229", features = ["derive"] }
+serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157" }
 quick-xml = { version = "0.42.0", features = ["serialize", "async-tokio"] }
 
@@ -42,5 +43,5 @@ shapefile = { version = "0.9.0" }
 proj = { version = "0.32.0" }
 
 # Other
-chrono = { version = "0.4.45", features = ["serde"] }
+chrono = { version = "0.4.46", features = ["serde"] }
 async_zip = { version = "0.0.19", features = ["tokio-fs", "deflate"] }

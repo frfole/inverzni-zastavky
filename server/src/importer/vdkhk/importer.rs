@@ -1,8 +1,8 @@
 use crate::database::DatabaseConnection;
-use crate::importer::utils::{create_source, create_source_links, insert_external_stops};
+use crate::importer::common::importer::{Importer, StopsImporter};
 use crate::importer::vdkhk::error::VdkhkImportError;
 use crate::importer::vdkhk::{DATA_URL, VdkhkImporter};
-use crate::model::sources::{NewExternalStop, NewSourceLink, Source};
+use crate::model::sources::NewExternalStop;
 use geojson::FeatureReader;
 use reqwest::Client;
 use std::io::Cursor;
@@ -38,7 +38,10 @@ impl VdkhkImporter {
 
         // Create the source
         let span = debug_span!("Creating source").entered();
-        let source = self.create_source(&mut conn).await?;
+        let source = self
+            .create_source(&mut conn)
+            .await
+            .map_err(|err| VdkhkImportError::FailedToCreateSource { err })?;
         span.exit();
 
         // Process the response
@@ -70,43 +73,10 @@ impl VdkhkImporter {
         }
 
         // Insert stops
-        insert_external_stops(&mut conn, stops)
+        self.insert_external_stops(&mut conn, stops)
             .await
             .map_err(|err| VdkhkImportError::FailedToInsertStops { err })?;
 
         Ok(())
-    }
-
-    /// Create source and its links for this importer
-    ///
-    /// # Arguments
-    ///
-    /// * `conn`: Database connection
-    async fn create_source(
-        &self,
-        conn: &mut DatabaseConnection,
-    ) -> Result<Source, VdkhkImportError> {
-        let source = create_source(conn, "vdkhk-v1", "Zastávky VDKHK")
-            .await
-            .map_err(|err| VdkhkImportError::FailedToCreateSource { err })?;
-        create_source_links(conn, vec![
-            NewSourceLink {
-                source: source.id,
-                link: DATA_URL,
-                note: "Download link",
-            },
-            NewSourceLink {
-                source: source.id,
-                link: "https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F70889546%2Ffd433e2ded5c585e2402bc57546ed990",
-                note: "NKD link",
-            },
-            NewSourceLink {
-                source: source.id,
-                link: "https://www.datakhk.cz/datasets/ab928607832141f8bebb36261593107a_0/about",
-                note: "About the dataset",
-            },
-        ]).await.map_err(|err| VdkhkImportError::FailedToCreateSource {err})?;
-
-        Ok(source)
     }
 }

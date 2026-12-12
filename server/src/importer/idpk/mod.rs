@@ -1,3 +1,5 @@
+use crate::importer::common::importer::{Importer, SourceLink, StopsImporter};
+
 mod error;
 mod importer;
 mod types;
@@ -12,3 +14,18 @@ impl IdpkImporter {
         Self {}
     }
 }
+
+impl Importer<'_> for IdpkImporter {
+    const IDENTIFIER: &'_ str = "idpk-v1";
+    const NAME: &'_ str = "Zastávky IDP";
+    const SOURCE_LINKS: &'_ [SourceLink<'_>] = &[
+        SourceLink::new("Donwload link", DATA_URL),
+        SourceLink::new("Map view", "https://mapy.plzensky-kraj.cz/gis/zastavky/"),
+        SourceLink::new(
+            "Map service",
+            "https://mapy.plzensky-kraj.cz/ArcGIS/rest/services/zastavky/MapServer",
+        ),
+    ];
+}
+
+impl StopsImporter for IdpkImporter {}

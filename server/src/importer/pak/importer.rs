@@ -1,9 +1,9 @@
 use crate::database::DatabaseConnection;
+use crate::importer::common::importer::{Importer, StopsImporter};
 use crate::importer::pak::error::PakImportError;
 use crate::importer::pak::types::PakStops;
 use crate::importer::pak::{DATA_URL, PakImporter};
-use crate::importer::utils::{create_source, create_source_links, insert_external_stops};
-use crate::model::sources::{NewExternalStop, NewSourceLink, Source};
+use crate::model::sources::NewExternalStop;
 use reqwest::Client;
 use std::io::Cursor;
 use tracing::debug_span;
@@ -16,7 +16,10 @@ impl PakImporter {
     ) -> Result<(), PakImportError> {
         // Create the source
         let span = debug_span!("Creating source").entered();
-        let source = self.create_source(&mut conn).await?;
+        let source = self
+            .create_source(&mut conn)
+            .await
+            .map_err(|err| PakImportError::FailedToCreateSource { err })?;
         span.exit();
 
         let mut offset = 0usize;
@@ -59,7 +62,7 @@ impl PakImporter {
             }
 
             // Insert stops
-            insert_external_stops(&mut conn, stops)
+            self.insert_external_stops(&mut conn, stops)
                 .await
                 .map_err(|err| PakImportError::FailedToInsertStops { err })?;
 
@@ -71,35 +74,5 @@ impl PakImporter {
         }
 
         Ok(())
-    }
-
-    /// Create source and its links for this importer
-    ///
-    /// # Arguments
-    ///
-    /// * `conn`: Database connection
-    async fn create_source(&self, conn: &mut DatabaseConnection) -> Result<Source, PakImportError> {
-        let source = create_source(conn, "pak-v1", "Zastávky Pardubický kraj")
-            .await
-            .map_err(|err| PakImportError::FailedToCreateSource { err })?;
-        create_source_links(
-            conn,
-            vec![
-                NewSourceLink {
-                    source: source.id,
-                    link: DATA_URL,
-                    note: "Download link",
-                },
-                NewSourceLink {
-                    source: source.id,
-                    link: "https://data.pardubickykraj.cz/datasets/e37ccacd002d4909a0931ff62223d3b8/about",
-                    note: "About dataset",
-                },
-            ],
-        )
-        .await
-        .map_err(|err| PakImportError::FailedToCreateSource { err })?;
-
-        Ok(source)
     }
 }

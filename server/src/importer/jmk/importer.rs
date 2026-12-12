@@ -1,8 +1,8 @@
 use crate::database::DatabaseConnection;
+use crate::importer::common::importer::{Importer, StopsImporter};
 use crate::importer::jmk::error::JmkImportError;
 use crate::importer::jmk::{DATA_URL, JmkImporter};
-use crate::importer::utils::{create_source, create_source_links, insert_external_stops};
-use crate::model::sources::{NewExternalStop, NewSourceLink, Source};
+use crate::model::sources::NewExternalStop;
 use geojson::{FeatureReader, GeometryValue};
 use proj::Proj;
 use reqwest::Client;
@@ -39,7 +39,10 @@ impl JmkImporter {
 
         // Create the source
         let span = debug_span!("Creating source").entered();
-        let source = self.create_source(&mut conn).await?;
+        let source = self
+            .create_source(&mut conn)
+            .await
+            .map_err(|err| JmkImportError::FailedToCreateSource { err })?;
         span.exit();
 
         let proj = Proj::new_known_crs("EPSG:3857", "EPSG:4326", None)
@@ -81,49 +84,10 @@ impl JmkImporter {
         }
 
         // Insert stops
-        insert_external_stops(&mut conn, stops)
+        self.insert_external_stops(&mut conn, stops)
             .await
             .map_err(|err| JmkImportError::FailedToInsertStops { err })?;
 
         Ok(())
-    }
-
-    /// Create source and its links for this importer
-    ///
-    /// # Arguments
-    ///
-    /// * `conn`: Database connection
-    async fn create_source(&self, conn: &mut DatabaseConnection) -> Result<Source, JmkImportError> {
-        let source = create_source(
-            conn,
-            "idsjmk-v1",
-            "Zastávky veřejné dopravy v Jihomoravském kraji",
-        )
-        .await
-        .map_err(|err| JmkImportError::FailedToCreateSource { err })?;
-        create_source_links(conn, vec![
-            NewSourceLink {
-                source: source.id,
-                link: DATA_URL,
-                note: "Download link",
-            },
-            NewSourceLink {
-                source: source.id,
-                link: "https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F44992785%2F53fee3b4f23a01638dd89dbbdfdee037",
-                note: "NKD link",
-            },
-            NewSourceLink {
-                source: source.id,
-                link: "https://data.brno.cz/datasets/747a824783044377b6d07a8060e7769d/about",
-                note: "About the dataset",
-            },
-            NewSourceLink {
-                source: source.id,
-                link: "https://docs.google.com/document/d/18DNCqXtyOlhY1k8WqUysC75RAQaISTVkPvuMjRr4v-o",
-                note: "Docs",
-            }
-        ]).await.map_err(|err| JmkImportError::FailedToCreateSource {err})?;
-
-        Ok(source)
     }
 }

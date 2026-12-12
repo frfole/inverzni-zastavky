@@ -1,4 +1,4 @@
-use crate::importer::utils::{CreateSourceError, InsertStopsError};
+use crate::importer::common::error::{CreateSourceError, InsertStopsError};
 use std::error::Error;
 use std::fmt::{Display, Formatter};
 

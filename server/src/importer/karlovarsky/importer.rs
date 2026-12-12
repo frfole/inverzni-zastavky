@@ -1,8 +1,8 @@
 use crate::database::DatabaseConnection;
+use crate::importer::common::importer::{Importer, StopsImporter};
 use crate::importer::karlovarsky::error::KarlovarskyImportError;
 use crate::importer::karlovarsky::{DATA_URL, KarlovarskyImporter};
-use crate::importer::utils::{create_source, create_source_links, insert_external_stops};
-use crate::model::sources::{NewExternalStop, NewSourceLink, Source};
+use crate::model::sources::NewExternalStop;
 use geojson::FeatureReader;
 use reqwest::Client;
 use std::io::Cursor;
@@ -38,7 +38,10 @@ impl KarlovarskyImporter {
 
         // Create the source
         let span = debug_span!("Creating source").entered();
-        let source = self.create_source(&mut conn).await?;
+        let source = self
+            .create_source(&mut conn)
+            .await
+            .map_err(|err| KarlovarskyImportError::FailedToCreateSource { err })?;
         span.exit();
 
         // Process the response
@@ -70,43 +73,10 @@ impl KarlovarskyImporter {
         }
 
         // Insert stops
-        insert_external_stops(&mut conn, stops)
+        self.insert_external_stops(&mut conn, stops)
             .await
             .map_err(|err| KarlovarskyImportError::FailedToInsertStops { err })?;
 
         Ok(())
-    }
-
-    /// Create source and its links for this importer
-    ///
-    /// # Arguments
-    ///
-    /// * `conn`: Database connection
-    async fn create_source(
-        &self,
-        conn: &mut DatabaseConnection,
-    ) -> Result<Source, KarlovarskyImportError> {
-        let source = create_source(conn, "kvk-v1", "Zastávky Karlovarský kraj")
-            .await
-            .map_err(|err| KarlovarskyImportError::FailedToCreateSource { err })?;
-        create_source_links(conn, vec![
-            NewSourceLink {
-                source: source.id,
-                link: DATA_URL,
-                note: "Download link",
-            },
-            NewSourceLink {
-                source: source.id,
-                link: "https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F70891168%2Fd8a1809eda2ad961cd7cb9cbae0c87e4",
-                note: "NKD link",
-            },
-            NewSourceLink {
-                source: source.id,
-                link: "https://www.datazapad.cz/datasets/979283f4b7ec4b778b8eed7aab6917c3/about",
-                note: "About the dataset",
-            },
-        ]).await.map_err(|err| KarlovarskyImportError::FailedToCreateSource {err})?;
-
-        Ok(source)
     }
 }

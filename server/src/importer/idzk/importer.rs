@@ -1,10 +1,8 @@
 use crate::database::DatabaseConnection;
+use crate::importer::common::importer::{Importer, StopsImporter};
 use crate::importer::idzk::error::IdzkImportError;
 use crate::importer::idzk::{DATA_URL, IdzkImporter};
-use crate::importer::utils::{
-    clear_external_stops, create_source, create_source_links, insert_external_stops,
-};
-use crate::model::sources::{NewExternalStop, NewSourceLink, Source};
+use crate::model::sources::NewExternalStop;
 use geojson::{FeatureReader, GeometryValue};
 use reqwest::Client;
 use std::io::Cursor;
@@ -40,7 +38,10 @@ impl IdzkImporter {
 
         // Create the source
         let span = debug_span!("Creating source").entered();
-        let source = self.create_source(&mut conn).await?;
+        let source = self
+            .create_source(&mut conn)
+            .await
+            .map_err(|err| IdzkImportError::FailedToCreateSource { err })?;
         span.exit();
 
         // Process the response
@@ -70,43 +71,15 @@ impl IdzkImporter {
         }
 
         // Clear old stops
-        clear_external_stops(&mut conn, source.id)
+        self.clear_external_stops(&mut conn, source.id)
             .await
             .map_err(|err| IdzkImportError::FailedToClearStops { err })?;
 
         // Insert stops
-        insert_external_stops(&mut conn, stops)
+        self.insert_external_stops(&mut conn, stops)
             .await
             .map_err(|err| IdzkImportError::FailedToInsertStops { err })?;
 
         Ok(())
-    }
-
-    /// Create source and its links for this importer
-    ///
-    /// # Arguments
-    ///
-    /// * `conn`: Database connection
-    async fn create_source(
-        &self,
-        conn: &mut DatabaseConnection,
-    ) -> Result<Source, IdzkImportError> {
-        let source = create_source(conn, "idzk-v1", "Zastávky IDZK")
-            .await
-            .map_err(|err| IdzkImportError::FailedToCreateSource { err })?;
-        create_source_links(conn, vec![
-            NewSourceLink {
-                source: source.id,
-                link: DATA_URL,
-                note: "Download link",
-            },
-            NewSourceLink {
-                source: source.id,
-                link: "https://datahub.idzk.cz/dokumentace/geodata.html#zastavky-dle-druhu-dopravy",
-                note: "Docs",
-            }
-        ]).await.map_err(|err| IdzkImportError::FailedToCreateSource {err})?;
-
-        Ok(source)
     }
 }

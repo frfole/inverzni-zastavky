@@ -1,11 +1,9 @@
 use crate::database::DatabaseConnection;
+use crate::importer::common::importer::{Importer, StopsImporter};
 use crate::importer::pid::error::PidImportError;
 use crate::importer::pid::types::PidStops;
 use crate::importer::pid::{DATA_URL, PidImporter};
-use crate::importer::utils::{
-    clear_external_stops, create_source, create_source_links, insert_external_stops,
-};
-use crate::model::sources::{NewExternalStop, NewSourceLink, Source};
+use crate::model::sources::NewExternalStop;
 use reqwest::Client;
 use std::io::Cursor;
 use tracing::debug_span;
@@ -40,7 +38,10 @@ impl PidImporter {
 
         // Create the source
         let span = debug_span!("Creating source").entered();
-        let source = self.create_source(&mut conn).await?;
+        let source = self
+            .create_source(&mut conn)
+            .await
+            .map_err(|err| PidImportError::FailedToCreateSource { err })?;
         span.exit();
 
         // Process the response
@@ -59,45 +60,15 @@ impl PidImporter {
         }
 
         // Clear old stops
-        clear_external_stops(&mut conn, source.id)
+        self.clear_external_stops(&mut conn, source.id)
             .await
             .map_err(|err| PidImportError::FailedToClearStops { err })?;
 
         // Insert stops
-        insert_external_stops(&mut conn, stops)
+        self.insert_external_stops(&mut conn, stops)
             .await
             .map_err(|err| PidImportError::FailedToInsertStops { err })?;
 
         Ok(())
-    }
-
-    /// Create source and its links for this importer
-    ///
-    /// # Arguments
-    ///
-    /// * `conn`: Database connection
-    async fn create_source(&self, conn: &mut DatabaseConnection) -> Result<Source, PidImportError> {
-        let source = create_source(conn, "pid-v1", "Zastávky PID")
-            .await
-            .map_err(|err| PidImportError::FailedToCreateSource { err })?;
-        create_source_links(conn, vec![
-            NewSourceLink {
-                source: source.id,
-                link: DATA_URL,
-                note: "Download link",
-            },
-            NewSourceLink {
-                source: source.id,
-                link: "https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F60437359%2Fb1cfab140bb42c068906fd5364113110",
-                note: "NKD link",
-            },
-            NewSourceLink {
-                source: source.id,
-                link: "https://pid.cz/o-systemu/opendata/#h-stops",
-                note: "Description",
-            },
-        ]).await.map_err(|err| PidImportError::FailedToCreateSource {err})?;
-
-        Ok(source)
     }
 }

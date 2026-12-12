@@ -1,10 +1,8 @@
 use crate::database::DatabaseConnection;
+use crate::importer::common::importer::{Importer, StopsImporter};
 use crate::importer::jck::error::{JckImportError, JckImportStep};
 use crate::importer::jck::{DATA_URL, JckImporter};
-use crate::importer::utils::{
-    clear_external_stops, create_source, create_source_links, insert_external_stops,
-};
-use crate::model::sources::{NewExternalStop, NewSourceLink, Source};
+use crate::model::sources::NewExternalStop;
 use async_zip::base::read1::seek::ZipArchiveReader;
 use futures::AsyncReadExt;
 use futures::io::Cursor;
@@ -142,16 +140,19 @@ impl JckImporter {
 
         // Create the source
         let span = debug_span!("Creating source").entered();
-        let source = self.create_source(&mut conn).await?;
+        let source = self
+            .create_source(&mut conn)
+            .await
+            .map_err(|err| JckImportError::FailedToCreateSource { err })?;
         span.exit();
 
         // Clear old stops
-        clear_external_stops(&mut conn, source.id)
+        self.clear_external_stops(&mut conn, source.id)
             .await
             .map_err(|err| JckImportError::FailedToClearStops { err })?;
 
         // Insert stops
-        insert_external_stops(
+        self.insert_external_stops(
             &mut conn,
             stops
                 .iter()
@@ -169,35 +170,5 @@ impl JckImporter {
         .map_err(|err| JckImportError::FailedToInsertStops { err })?;
 
         Ok(())
-    }
-
-    /// Create source and its links for this importer
-    ///
-    /// # Arguments
-    ///
-    /// * `conn`: Database connection
-    async fn create_source(&self, conn: &mut DatabaseConnection) -> Result<Source, JckImportError> {
-        let source = create_source(conn, "jck-v1", "Zastávky JcK")
-            .await
-            .map_err(|err| JckImportError::FailedToCreateSource { err })?;
-        create_source_links(conn, vec![
-            NewSourceLink {
-                source: source.id,
-                link: DATA_URL,
-                note: "Download link",
-            },
-            NewSourceLink {
-                source: source.id,
-                link: "https://data.gov.cz/datov%C3%A1-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatov%C3%A9-sady%2F70890650%2F227359046",
-                note: "NKD link",
-            },
-            NewSourceLink {
-                source: source.id,
-                link: "https://geoportal.kraj-jihocesky.gov.cz/portal/mapy/doprava-a-silnicni-hospodarstvi/zastavky-verejne-dopravy",
-                note: "Dataset docs",
-            },
-        ]).await.map_err(|err| JckImportError::FailedToCreateSource {err})?;
-
-        Ok(source)
     }
 }
