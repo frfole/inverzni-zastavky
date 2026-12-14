@@ -1,11 +1,10 @@
+use crate::adapter::generic::GenericAdapter;
 use crate::database::DatabaseConnection;
 use crate::importer::common::importer::{Importer, StopsImporter};
 use crate::importer::vdkhk::error::VdkhkImportError;
 use crate::importer::vdkhk::{DATA_URL, VdkhkImporter};
 use crate::model::sources::NewExternalStop;
-use geojson::FeatureReader;
 use reqwest::Client;
-use std::io::Cursor;
 use tracing::debug_span;
 
 impl VdkhkImporter {
@@ -14,27 +13,9 @@ impl VdkhkImporter {
         mut conn: DatabaseConnection,
         client: &Client,
     ) -> Result<(), VdkhkImportError> {
-        // Get raw dataset
-        let bytes = {
-            // Create request
-            let _span = debug_span!("Downloading dataset").entered();
-            let request = client
-                .get(DATA_URL)
-                .build()
-                .map_err(|err| VdkhkImportError::WebRequestFailed { err })?;
-            // Send the request
-            let response = client
-                .execute(request)
-                .await
-                .map_err(|err| VdkhkImportError::WebRequestFailed { err })?
-                .error_for_status()
-                .map_err(|err| VdkhkImportError::WebRequestFailed { err })?;
-            // Get response data
-            response
-                .bytes()
-                .await
-                .map_err(|err| VdkhkImportError::WebRequestFailed { err })?
-        };
+        let reader = GenericAdapter::get_geojson(client, DATA_URL)
+            .await
+            .map_err(|err| VdkhkImportError::DownloadDataset { err })?;
 
         // Create the source
         let span = debug_span!("Creating source").entered();
@@ -46,7 +27,6 @@ impl VdkhkImporter {
 
         // Process the response
         let mut stops = Vec::new();
-        let reader = FeatureReader::from_reader(Cursor::new(bytes));
         let features = reader.features().collect::<Vec<_>>();
         for feature in &features {
             let Ok(a) = feature else { continue };

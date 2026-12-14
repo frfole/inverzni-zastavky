@@ -1,11 +1,10 @@
+use crate::adapter::generic::GenericAdapter;
 use crate::database::DatabaseConnection;
 use crate::importer::common::importer::{Importer, StopsImporter};
 use crate::importer::karlovarsky::error::KarlovarskyImportError;
 use crate::importer::karlovarsky::{DATA_URL, KarlovarskyImporter};
 use crate::model::sources::NewExternalStop;
-use geojson::FeatureReader;
 use reqwest::Client;
-use std::io::Cursor;
 use tracing::debug_span;
 
 impl KarlovarskyImporter {
@@ -14,27 +13,9 @@ impl KarlovarskyImporter {
         mut conn: DatabaseConnection,
         client: &Client,
     ) -> Result<(), KarlovarskyImportError> {
-        // Get raw dataset
-        let bytes = {
-            // Create request
-            let _span = debug_span!("Downloading dataset").entered();
-            let request = client
-                .get(DATA_URL)
-                .build()
-                .map_err(|err| KarlovarskyImportError::WebRequestFailed { err })?;
-            // Send the request
-            let response = client
-                .execute(request)
-                .await
-                .map_err(|err| KarlovarskyImportError::WebRequestFailed { err })?
-                .error_for_status()
-                .map_err(|err| KarlovarskyImportError::WebRequestFailed { err })?;
-            // Get response data
-            response
-                .bytes()
-                .await
-                .map_err(|err| KarlovarskyImportError::WebRequestFailed { err })?
-        };
+        let reader = GenericAdapter::get_geojson(client, DATA_URL)
+            .await
+            .map_err(|err| KarlovarskyImportError::DownloadDataset { err })?;
 
         // Create the source
         let span = debug_span!("Creating source").entered();
@@ -46,12 +27,11 @@ impl KarlovarskyImporter {
 
         // Process the response
         let mut stops = Vec::new();
-        let reader = FeatureReader::from_reader(Cursor::new(bytes));
         let features = reader.features().collect::<Vec<_>>();
         for feature in &features {
             let Ok(a) = feature else { continue };
             stops.push(NewExternalStop {
-                name: a.property("Název").map(|value| value.as_str()).flatten(),
+                name: a.property("název").map(|value| value.as_str()).flatten(),
                 wgs84_x: a
                     .property("y")
                     .map(|value| value.as_f64())

@@ -1,12 +1,12 @@
+use crate::adapter::generic::GenericAdapter;
 use crate::database::DatabaseConnection;
 use crate::importer::common::importer::{Importer, StopsImporter};
 use crate::importer::jmk::error::JmkImportError;
 use crate::importer::jmk::{DATA_URL, JmkImporter};
 use crate::model::sources::NewExternalStop;
-use geojson::{FeatureReader, GeometryValue};
+use geojson::GeometryValue;
 use proj::Proj;
 use reqwest::Client;
-use std::io::Cursor;
 use tracing::debug_span;
 
 impl JmkImporter {
@@ -15,27 +15,9 @@ impl JmkImporter {
         mut conn: DatabaseConnection,
         client: &Client,
     ) -> Result<(), JmkImportError> {
-        // Get raw dataset
-        let bytes = {
-            // Create request
-            let _span = debug_span!("Downloading dataset").entered();
-            let request = client
-                .get(DATA_URL)
-                .build()
-                .map_err(|err| JmkImportError::WebRequestFailed { err })?;
-            // Send the request
-            let response = client
-                .execute(request)
-                .await
-                .map_err(|err| JmkImportError::WebRequestFailed { err })?
-                .error_for_status()
-                .map_err(|err| JmkImportError::WebRequestFailed { err })?;
-            // Get response data
-            response
-                .bytes()
-                .await
-                .map_err(|err| JmkImportError::WebRequestFailed { err })?
-        };
+        let reader = GenericAdapter::get_geojson(client, DATA_URL)
+            .await
+            .map_err(|err| JmkImportError::DownloadDataset { err })?;
 
         // Create the source
         let span = debug_span!("Creating source").entered();
@@ -50,7 +32,6 @@ impl JmkImporter {
 
         // Process the response
         let mut stops = Vec::new();
-        let reader = FeatureReader::from_reader(Cursor::new(bytes));
         let features = reader.features().collect::<Vec<_>>();
         for feature in &features {
             let Ok(feature) = feature else { continue };
@@ -82,6 +63,11 @@ impl JmkImporter {
                 is_group_member: false,
             })
         }
+
+        // Insert stops
+        self.clear_external_stops(&mut conn, source.id)
+            .await
+            .map_err(|err| JmkImportError::FailedToClearStops { err })?;
 
         // Insert stops
         self.insert_external_stops(&mut conn, stops)

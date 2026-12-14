@@ -1,3 +1,4 @@
+pub mod adapter;
 mod app;
 pub mod database;
 pub mod importer;
