@@ -3,13 +3,18 @@ mod app;
 pub mod database;
 pub mod importer;
 pub mod model;
+pub mod routes;
 pub mod schema;
 
 use crate::app::AppState;
 use crate::database::{connect_database, run_migrations};
+use crate::routes::AppRouter;
+use axum::Router;
 use clap::Parser;
 use std::path::PathBuf;
-use tracing::{Level, debug, error, info_span};
+use std::sync::Arc;
+use tokio::net::TcpListener;
+use tracing::{Level, debug, error, info, info_span};
 use tracing_subscriber::FmtSubscriber;
 use tracing_subscriber::fmt::format::FmtSpan;
 
@@ -61,6 +66,9 @@ struct Args {
     /// Imports data from IDZK
     #[arg(long, action)]
     import_idzk: bool,
+    /// Runs without starting web server
+    #[arg(long, action)]
+    no_web_server: bool,
 }
 
 #[tokio::main]
@@ -114,6 +122,7 @@ async fn main() {
     };
     span.exit();
 
+    // TODO: move out of main
     if args.import_cisjr_download {
         if let Err(err) = state
             .importers()
@@ -254,4 +263,33 @@ async fn main() {
             error!("Failed to import data from IDZK: {err}");
         }
     }
+
+    if !args.no_web_server {
+        run_server(state).await;
+    }
+}
+
+/// Runs the web server
+async fn run_server(state: AppState) {
+    // Get bind address for the web server
+    let bind_addr = std::env::var("WEB_BIND").unwrap_or_else(|err| {
+        eprintln!(
+            "Failed to get bind address from env variables for web server, falling back to localhost:8080: {err}"
+        );
+        String::from("localhost:8080")
+    });
+    info!(bind = bind_addr, "Starting web server");
+
+    // Create router for web server
+    let router = Router::new()
+        .nest("/api", AppRouter::make_api())
+        .with_state(Arc::new(state));
+
+    // Create listener
+    let listener = TcpListener::bind(bind_addr).await.expect("Failed to bind");
+
+    // Start web server
+    axum::serve(listener, router)
+        .await
+        .expect("Failed to serve web server");
 }
