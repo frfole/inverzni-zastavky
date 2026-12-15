@@ -2,7 +2,7 @@ use crate::database::DatabaseConnection;
 use crate::importer::common::importer::{Importer, StopsImporter};
 use crate::importer::idzk::error::IdzkImportError;
 use crate::importer::idzk::{DATA_URL, IdzkImporter};
-use crate::model::sources::NewExternalStop;
+use crate::model::external_stops::NewExternalStop;
 use geojson::{FeatureReader, GeometryValue};
 use reqwest::Client;
 use std::io::Cursor;
@@ -11,7 +11,7 @@ use tracing::debug_span;
 impl IdzkImporter {
     pub async fn import(
         &self,
-        mut conn: DatabaseConnection,
+        conn: &mut DatabaseConnection,
         client: &Client,
     ) -> Result<(), IdzkImportError> {
         // Get raw dataset
@@ -39,7 +39,7 @@ impl IdzkImporter {
         // Create the source
         let span = debug_span!("Creating source").entered();
         let source = self
-            .create_source(&mut conn)
+            .create_source(conn)
             .await
             .map_err(|err| IdzkImportError::FailedToCreateSource { err })?;
         span.exit();
@@ -71,12 +71,12 @@ impl IdzkImporter {
         }
 
         // Clear old stops
-        self.clear_external_stops(&mut conn, source.id)
+        self.clear_external_stops(conn, source.id)
             .await
             .map_err(|err| IdzkImportError::FailedToClearStops { err })?;
 
         // Insert stops
-        self.insert_external_stops(&mut conn, stops)
+        self.insert_external_stops(conn, stops)
             .await
             .map_err(|err| IdzkImportError::FailedToInsertStops { err })?;
 

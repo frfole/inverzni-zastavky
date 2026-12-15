@@ -1,4 +1,4 @@
-use crate::database::{DatabaseConnection, DatabasePool};
+use crate::database::{DatabaseConnection, DatabaseConnectionError, DatabasePool};
 use crate::importer::Importers;
 use reqwest::Client;
 use std::path::PathBuf;
@@ -39,10 +39,8 @@ impl AppState {
         &self.importers
     }
 
-    pub async fn db_conn(&self) -> DatabaseConnection {
-        self.db_pool
-            .get()
-            .await
-            .expect("Failed to get db connection")
+    /// Gets database connection
+    pub async fn db_conn(&self) -> Result<DatabaseConnection, DatabaseConnectionError> {
+        self.db_pool.get().await
     }
 }

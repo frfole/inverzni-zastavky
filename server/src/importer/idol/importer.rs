@@ -3,7 +3,7 @@ use crate::importer::common::importer::{Importer, StopsImporter};
 use crate::importer::idol::error::IdolImportError;
 use crate::importer::idol::types::FeatureCollection;
 use crate::importer::idol::{DATA_URL, IdolImporter};
-use crate::model::sources::NewExternalStop;
+use crate::model::external_stops::NewExternalStop;
 use async_zip::base::read1::seek::ZipArchiveReader;
 use futures::AsyncReadExt;
 use futures::io::Cursor;
@@ -19,7 +19,7 @@ impl IdolImporter {
     /// * `client`: Web client
     pub async fn import(
         &self,
-        mut conn: DatabaseConnection,
+        conn: &mut DatabaseConnection,
         client: &Client,
     ) -> Result<(), IdolImportError> {
         // Get raw dataset
@@ -77,14 +77,14 @@ impl IdolImporter {
         // Create the source if it does not exist yet
         let span = debug_span!("Creating source").entered();
         let source = self
-            .create_source(&mut conn)
+            .create_source(conn)
             .await
             .map_err(|err| IdolImportError::FailedToCreateSource { err })?;
         span.exit();
 
         // Delete old stops
         let span = debug_span!("Recreating stops").entered();
-        self.clear_external_stops(&mut conn, source.id)
+        self.clear_external_stops(conn, source.id)
             .await
             .map_err(|err| IdolImportError::FailedToClearStops { err })?;
 
@@ -100,7 +100,7 @@ impl IdolImporter {
                 wgs84_y: e.stop.lon,
             })
             .collect::<Vec<_>>();
-        self.insert_external_stops(&mut conn, stops)
+        self.insert_external_stops(conn, stops)
             .await
             .map_err(|err| IdolImportError::FailedToInsertStops { err })?;
         span.exit();

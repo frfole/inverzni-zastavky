@@ -3,7 +3,7 @@ use crate::importer::common::importer::{Importer, StopsImporter};
 use crate::importer::idpk::error::IdpkImportError;
 use crate::importer::idpk::types::IdpkStops;
 use crate::importer::idpk::{DATA_URL, IdpkImporter};
-use crate::model::sources::NewExternalStop;
+use crate::model::external_stops::NewExternalStop;
 use reqwest::Client;
 use std::io::Cursor;
 use tracing::debug_span;
@@ -11,7 +11,7 @@ use tracing::debug_span;
 impl IdpkImporter {
     pub async fn import(
         &self,
-        mut conn: DatabaseConnection,
+        conn: &mut DatabaseConnection,
         client: &Client,
     ) -> Result<(), IdpkImportError> {
         // Get raw dataset
@@ -39,7 +39,7 @@ impl IdpkImporter {
         // Create the source
         let span = debug_span!("Creating source").entered();
         let source = self
-            .create_source(&mut conn)
+            .create_source(conn)
             .await
             .map_err(|err| IdpkImportError::FailedToCreateSource { err })?;
         span.exit();
@@ -60,7 +60,7 @@ impl IdpkImporter {
         }
 
         // Insert stops
-        self.insert_external_stops(&mut conn, stops)
+        self.insert_external_stops(conn, stops)
             .await
             .map_err(|err| IdpkImportError::FailedToInsertStops { err })?;
 

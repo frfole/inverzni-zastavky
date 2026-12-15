@@ -9,6 +9,7 @@ pub mod schema;
 use crate::app::AppState;
 use crate::database::{connect_database, run_migrations};
 use crate::routes::AppRouter;
+use crate::routes::error::EndpointError;
 use axum::Router;
 use clap::Parser;
 use std::path::PathBuf;
@@ -122,6 +123,10 @@ async fn main() {
     };
     span.exit();
 
+    let mut db_conn = state
+        .db_conn()
+        .await
+        .expect("Failed to get database connection");
     // TODO: move out of main
     if args.import_cisjr_download {
         if let Err(err) = state
@@ -134,12 +139,7 @@ async fn main() {
         }
     }
     if args.import_cisjr_import {
-        if let Err(err) = state
-            .importers()
-            .cisjr()
-            .import(state.db_conn().await)
-            .await
-        {
+        if let Err(err) = state.importers().cisjr().import(&mut db_conn).await {
             error!("Failed to import CISJR data: {err}");
         }
     }
@@ -147,7 +147,7 @@ async fn main() {
         if let Err(err) = state
             .importers()
             .idol()
-            .import(state.db_conn().await, state.web_client())
+            .import(&mut db_conn, state.web_client())
             .await
         {
             error!("Failed to import IDOL data: {err}");
@@ -157,7 +157,7 @@ async fn main() {
         if let Err(err) = state
             .importers()
             .karlovarsky()
-            .import(state.db_conn().await, state.web_client())
+            .import(&mut db_conn, state.web_client())
             .await
         {
             error!("Failed to import data from Karlovarsky region: {err}");
@@ -167,7 +167,7 @@ async fn main() {
         if let Err(err) = state
             .importers()
             .vdkhk()
-            .import(state.db_conn().await, state.web_client())
+            .import(&mut db_conn, state.web_client())
             .await
         {
             error!("Failed to import data from VDKHK: {err}");
@@ -177,7 +177,7 @@ async fn main() {
         if let Err(err) = state
             .importers()
             .duk()
-            .import(state.db_conn().await, state.web_client())
+            .import(&mut db_conn, state.web_client())
             .await
         {
             error!("Failed to import data from DUK: {err}");
@@ -187,7 +187,7 @@ async fn main() {
         if let Err(err) = state
             .importers()
             .pid()
-            .import(state.db_conn().await, state.web_client())
+            .import(&mut db_conn, state.web_client())
             .await
         {
             error!("Failed to import data from PID: {err}");
@@ -197,7 +197,7 @@ async fn main() {
         if let Err(err) = state
             .importers()
             .jck()
-            .import(state.db_conn().await, state.web_client())
+            .import(&mut db_conn, state.web_client())
             .await
         {
             error!("Failed to import data from Jihočeský region: {err}");
@@ -207,7 +207,7 @@ async fn main() {
         if let Err(err) = state
             .importers()
             .msk()
-            .import(state.db_conn().await, state.web_client())
+            .import(&mut db_conn, state.web_client())
             .await
         {
             error!("Failed to import data from Moravskoslezský region: {err}");
@@ -217,7 +217,7 @@ async fn main() {
         if let Err(err) = state
             .importers()
             .idpk()
-            .import(state.db_conn().await, state.web_client())
+            .import(&mut db_conn, state.web_client())
             .await
         {
             error!("Failed to import data from IDPK: {err}");
@@ -227,7 +227,7 @@ async fn main() {
         if let Err(err) = state
             .importers()
             .pak()
-            .import(state.db_conn().await, state.web_client())
+            .import(&mut db_conn, state.web_client())
             .await
         {
             error!("Failed to import data from Pardubický kraj: {err}");
@@ -237,7 +237,7 @@ async fn main() {
         if let Err(err) = state
             .importers()
             .idsok()
-            .import(state.db_conn().await, state.web_client())
+            .import(&mut db_conn, state.web_client())
             .await
         {
             error!("Failed to import data for IDSOK: {err}");
@@ -247,7 +247,7 @@ async fn main() {
         if let Err(err) = state
             .importers()
             .jmk()
-            .import(state.db_conn().await, state.web_client())
+            .import(&mut db_conn, state.web_client())
             .await
         {
             error!("Failed to import data for IDS JMK: {err}");
@@ -257,7 +257,7 @@ async fn main() {
         if let Err(err) = state
             .importers()
             .idzk()
-            .import(state.db_conn().await, state.web_client())
+            .import(&mut db_conn, state.web_client())
             .await
         {
             error!("Failed to import data from IDZK: {err}");
@@ -283,7 +283,8 @@ async fn run_server(state: AppState) {
     // Create router for web server
     let router = Router::new()
         .nest("/api", AppRouter::make_api())
-        .with_state(Arc::new(state));
+        .with_state(Arc::new(state))
+        .layer(axum::middleware::from_fn(log_server_errors));
 
     // Create listener
     let listener = TcpListener::bind(bind_addr).await.expect("Failed to bind");
@@ -292,4 +293,17 @@ async fn run_server(state: AppState) {
     axum::serve(listener, router)
         .await
         .expect("Failed to serve web server");
+}
+
+/// Web server middleware that logs endpoint errors
+async fn log_server_errors(
+    request: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    let response = next.run(request).await;
+    // If the response has EndpointError, log it
+    if let Some(err) = response.extensions().get::<Arc<EndpointError>>() {
+        error!(?err, "Error occurred, while processing request");
+    }
+    response
 }

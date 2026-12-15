@@ -20,7 +20,7 @@
    11. [x] Jihomoravský kraj
    12. [x] IDZK
    13. [ ] Kraj Vysočina (awaiting for license information or publication in Národní katalog dat)
-4. [ ] Create endpoint to get stops in certain area
+4. [x] Create endpoint to get stops in certain area
 5. [ ] Begin web UI development
    1. [ ] Show location of stops
    2. [ ] Basic logic

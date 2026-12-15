@@ -25,14 +25,3 @@ pub struct NewSourceLink<'a> {
     pub link: &'a str,
     pub note: &'a str,
 }
-
-#[derive(Insertable)]
-#[diesel(table_name = crate::schema::external_stops)]
-pub struct NewExternalStop<'a> {
-    pub source: i32,
-    pub is_group_member: bool,
-    pub in_source_id: Option<i32>,
-    pub name: Option<&'a str>,
-    pub wgs84_x: f64,
-    pub wgs84_y: f64,
-}

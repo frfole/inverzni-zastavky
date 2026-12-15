@@ -3,7 +3,7 @@ use crate::importer::common::importer::{Importer, StopsImporter};
 use crate::importer::duk::error::DukImportError;
 use crate::importer::duk::types::StopsItemList;
 use crate::importer::duk::{DATA_URL, DukImporter};
-use crate::model::sources::NewExternalStop;
+use crate::model::external_stops::NewExternalStop;
 use reqwest::Client;
 use std::io::Cursor;
 use tracing::debug_span;
@@ -11,7 +11,7 @@ use tracing::debug_span;
 impl DukImporter {
     pub async fn import(
         &self,
-        mut conn: DatabaseConnection,
+        conn: &mut DatabaseConnection,
         client: &Client,
     ) -> Result<(), DukImportError> {
         // Get raw dataset
@@ -39,7 +39,7 @@ impl DukImporter {
         // Create the source
         let span = debug_span!("Creating source").entered();
         let source = self
-            .create_source(&mut conn)
+            .create_source(conn)
             .await
             .map_err(|err| DukImportError::FailedToCreateSource { err })?;
         span.exit();
@@ -64,12 +64,12 @@ impl DukImporter {
         }
 
         // Clear old stops
-        self.clear_external_stops(&mut conn, source.id)
+        self.clear_external_stops(conn, source.id)
             .await
             .map_err(|err| DukImportError::FailedToClearStops { err })?;
 
         // Insert stops
-        self.insert_external_stops(&mut conn, stops)
+        self.insert_external_stops(conn, stops)
             .await
             .map_err(|err| DukImportError::FailedToInsertStops { err })?;
 

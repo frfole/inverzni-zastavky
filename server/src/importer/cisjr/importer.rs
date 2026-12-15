@@ -19,7 +19,7 @@ use xxhash_rust::xxh3::xxh3_64;
 
 impl CisjrImporter {
     /// Imports data from the zip downloaded by [`Self::download_data`]
-    pub async fn import(&self, mut conn: DatabaseConnection) -> Result<(), ImportError> {
+    pub async fn import(&self, conn: &mut DatabaseConnection) -> Result<(), ImportError> {
         let source_path = self.work_dir.join("bus-jdf.zip");
         let span = info_span!("Importing bus lines", file = source_path.to_str()).entered();
         // Open source archive
@@ -86,7 +86,7 @@ impl CisjrImporter {
                         line_number: line.public_code,
                     })
                     .on_conflict_do_nothing()
-                    .execute(&mut conn)
+                    .execute(conn)
                     .await
                     .map_err(|err| ImportError::DatabaseError {
                         err,
@@ -106,7 +106,7 @@ impl CisjrImporter {
                             .collect::<Vec<_>>(),
                     )
                     .on_conflict_do_nothing()
-                    .execute(&mut conn)
+                    .execute(conn)
                     .await
                     .map_err(|err| ImportError::DatabaseError {
                         err,
@@ -116,7 +116,7 @@ impl CisjrImporter {
                 // Get inserted stops
                 let stops = BusLineStop::query()
                     .filter(crate::schema::cisjr_bus_line_stops::line_number.eq(line.public_code))
-                    .load(&mut conn)
+                    .load(conn)
                     .await
                     .map_err(|err| ImportError::DatabaseError {
                         err,
@@ -165,7 +165,7 @@ impl CisjrImporter {
                     .set(crate::schema::cisjr_bus_stop_distances::distance.eq(
                         diesel::upsert::excluded(crate::schema::cisjr_bus_stop_distances::distance),
                     ))
-                    .execute(&mut conn)
+                    .execute(conn)
                     .await
                     .map_err(|err| ImportError::DatabaseError {
                         err,
@@ -220,7 +220,7 @@ impl CisjrImporter {
                             .collect::<Vec<_>>(),
                     )
                     .on_conflict_do_nothing()
-                    .execute(&mut conn)
+                    .execute(conn)
                     .await
                     .map_err(|err| ImportError::DatabaseError {
                         err,
@@ -230,7 +230,7 @@ impl CisjrImporter {
                 // Get inserted sequences
                 let sequences = BusSequence::query()
                     .filter(crate::schema::cisjr_bus_sequences::line_number.eq(line.public_code))
-                    .load(&mut conn)
+                    .load(conn)
                     .await
                     .map_err(|err| ImportError::DatabaseError {
                         err,
@@ -262,7 +262,7 @@ impl CisjrImporter {
                             .collect::<Vec<_>>(),
                     )
                     .on_conflict_do_nothing()
-                    .execute(&mut conn)
+                    .execute(conn)
                     .await
                     .map_err(|err| ImportError::DatabaseError {
                         err,

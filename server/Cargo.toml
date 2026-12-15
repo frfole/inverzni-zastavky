@@ -43,7 +43,7 @@ shapefile = { version = "0.9.0" }
 proj = { version = "0.32.0" }
 
 # Web server
-axum = { version = "0.8.9" }
+axum = { version = "0.8.9", features = ["macros"] }
 
 # Other
 chrono = { version = "0.4.46", features = ["serde"] }

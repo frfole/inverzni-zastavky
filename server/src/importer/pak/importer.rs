@@ -3,7 +3,7 @@ use crate::importer::common::importer::{Importer, StopsImporter};
 use crate::importer::pak::error::PakImportError;
 use crate::importer::pak::types::PakStops;
 use crate::importer::pak::{DATA_URL, PakImporter};
-use crate::model::sources::NewExternalStop;
+use crate::model::external_stops::NewExternalStop;
 use reqwest::Client;
 use std::io::Cursor;
 use tracing::debug_span;
@@ -11,13 +11,13 @@ use tracing::debug_span;
 impl PakImporter {
     pub async fn import(
         &self,
-        mut conn: DatabaseConnection,
+        conn: &mut DatabaseConnection,
         client: &Client,
     ) -> Result<(), PakImportError> {
         // Create the source
         let span = debug_span!("Creating source").entered();
         let source = self
-            .create_source(&mut conn)
+            .create_source(conn)
             .await
             .map_err(|err| PakImportError::FailedToCreateSource { err })?;
         span.exit();
@@ -62,7 +62,7 @@ impl PakImporter {
             }
 
             // Insert stops
-            self.insert_external_stops(&mut conn, stops)
+            self.insert_external_stops(conn, stops)
                 .await
                 .map_err(|err| PakImportError::FailedToInsertStops { err })?;
 

@@ -2,7 +2,8 @@ use crate::database::DatabaseConnection;
 use crate::importer::common::error::{
     ClearStopsError, CreateSourceError, CreateSourceStep, InsertStopsError,
 };
-use crate::model::sources::{NewExternalStop, NewSource, NewSourceLink, Source};
+use crate::model::external_stops::NewExternalStop;
+use crate::model::sources::{NewSource, NewSourceLink, Source};
 use crate::schema;
 use chrono::Utc;
 use diesel::{BoolExpressionMethods, ExpressionMethods, SelectableHelper};

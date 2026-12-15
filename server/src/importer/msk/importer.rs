@@ -3,7 +3,7 @@ use crate::database::DatabaseConnection;
 use crate::importer::common::importer::{Importer, StopsImporter};
 use crate::importer::msk::error::MskImportError;
 use crate::importer::msk::{DATA_URL, MskImporter};
-use crate::model::sources::NewExternalStop;
+use crate::model::external_stops::NewExternalStop;
 use geojson::GeometryValue;
 use reqwest::Client;
 use tracing::debug_span;
@@ -11,7 +11,7 @@ use tracing::debug_span;
 impl MskImporter {
     pub async fn import(
         &self,
-        mut conn: DatabaseConnection,
+        conn: &mut DatabaseConnection,
         client: &Client,
     ) -> Result<(), MskImportError> {
         let reader = GenericAdapter::get_geojson(client, DATA_URL)
@@ -21,7 +21,7 @@ impl MskImporter {
         // Create the source
         let span = debug_span!("Creating source").entered();
         let source = self
-            .create_source(&mut conn)
+            .create_source(conn)
             .await
             .map_err(|err| MskImportError::FailedToCreateSource { err })?;
         span.exit();
@@ -62,7 +62,7 @@ impl MskImporter {
         }
 
         // Insert stops
-        self.insert_external_stops(&mut conn, stops)
+        self.insert_external_stops(conn, stops)
             .await
             .map_err(|err| MskImportError::FailedToInsertStops { err })?;
 
